@@ -1,26 +1,19 @@
-# alter. — Volume 02
+# alter. — Editorial edition
 
-Same life. Different character.
-
-A standalone mobile-first real-life role-playing playground, separate from Alter 1.0. Imagination and embodiment inform the experience; it is not a coaching or self-improvement app.
+Another life, for a while. Standalone real-life role-playing and interactive fiction. Alter 1.0 is not modified; the first Alter 2.0 build is preserved on branch archive-first-playable.
 
 ## Run
-No dependencies or build step. Open index.html in a modern browser, or serve the repository root with `python3 -m http.server 8000`. For HTTPS hosting, GitHub Pages can serve main / (root): Settings → Pages → Deploy from a branch. The manifest and service worker provide basic home-screen and offline support on compatible browsers.
+No build step or dependencies. Serve this folder with python3 -m http.server 8000 or publish main / (root) on GitHub Pages. Open the hosted URL and refresh to receive the new assets. Service worker caches the app shell on compatible HTTPS browsers.
 
-## First playable edition
-- Today, Characters, Scenes, My Story
-- 15 original characters across Become, Escape and Explore; 60 curated scenes
-- Flexible character duration, random casting, favourites and plot twists
-- Manual custom character creation and character-specific scene prompts
-- Curated fictional episodes, situation presets, music search links and simple wardrobe prompts
-- Local notes, compressed photos, saved scenes, history and JSON export
-- No login, external libraries, AI API, tracking, streaks or scores
+## Features
+- Three-tab editorial interface: Today, Lives, Archive. Warm ivory, deep ink, forest accents, 16–17px body/reader text, original SVG environment illustrations.
+- Six authored worlds, 18 episodes, 54 choices with distinct consequences. Scripted stories converge on the next authored episode; AI can branch from any decision.
+- Separate per-life history, current decision, and saved AI-generated episode; browser-local notes, photos, favourites and export.
+- Three character-specific daily scenes per life, five offline plan variants, optional AI personalisation and free-text situation role-play.
+- Optional Gemini-powered custom world creation, free responses and continuing stories. No credentials included.
 
-## Art direction
-Palette 03: paper #EDE9DC, ink #363C35, sage #73876C, terracotta #C17C64, dusty blue #A9B7D0, lilac #D4BDDF. Nostalgic game meets indie editorial, with original line-art motifs. Keep copy conversational, concrete and occasionally dry. Avoid therapy-speak, forced jokes and spiritual claims. No LARP terminology in the user interface.
+## Personal AI prototype
+Settings accepts a user-supplied Gemini test key and editable model (default gemini-3.8-flash). Key is kept in page memory only and is lost on refresh. Requests go directly to the Google Gemini REST API and may incur charges. Story lore, up to 20 recent decisions and supplied context are sent to Google. Avoid sensitive or identifying details. Use a restricted low-quota key. Never use this client-side approach for a public commercial app; production should use an authenticated, rate-limited backend with server-side credentials.
 
-## Current limitations
-This is a curated, local-first initial build, not an AI-powered simulator. Fictional episodes reuse character material; situational guidance uses presets. Custom characters are manually written. Data remains in browser storage, can be cleared, and does not sync across devices. JSON export is available but importing is not yet implemented. Photo storage is quota-limited. Production testing across browsers, iOS installation and hosting configuration are still needed.
-
-## Next iteration
-Richer original fictional episodes, optional free-text AI role-play through a secure server, editable custom characters, import/restore, more distinctive character-specific extras and improved illustration. Keep imagined realities explicitly fictional, with actual safety, commitments and budgets respected.
+## Limitations
+This is not a fully deployed commercial product. No account, cross-device sync, import/restore or AI image/audio generation. Scripted worlds are finite; choices have authored consequences and converge, while AI continuations can diverge. Previous prototype storage remains unchanged, but is not migrated. Gemini connectivity and actual iPhone rendering need live testing with user credentials. The illustrations are original vector scenes, not photography. Local storage can be cleared or exhausted. No promise that imagined scenes change external outcomes.
