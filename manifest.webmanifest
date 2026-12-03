@@ -1,0 +1,19 @@
+{
+  "name": "Alter 2.0",
+  "short_name": "alter.",
+  "description": "Same life. Different character.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EDE9DC",
+  "theme_color": "#EDE9DC",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
