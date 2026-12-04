@@ -1,19 +1,21 @@
-# alter. — Editorial edition
+# alter. — Identity edition
 
-Another life, for a while. Standalone real-life role-playing and interactive fiction. Alter 1.0 is not modified; the first Alter 2.0 build is preserved on branch archive-first-playable.
+A real-life identity role-playing experience, not a story game or self-improvement program.
 
 ## Run
-No build step or dependencies. Serve this folder with python3 -m http.server 8000 or publish main / (root) on GitHub Pages. Open the hosted URL and refresh to receive the new assets. Service worker caches the app shell on compatible HTTPS browsers.
+No build step. Serve the repository root or use GitHub Pages (main / root). The original Alter 1.0 repository is unchanged. First Alter 2.0 prototype remains on archive-first-playable; the editorial story version remains on archive-editorial-stories.
 
-## Features
-- Three-tab editorial interface: Today, Lives, Archive. Warm ivory, deep ink, forest accents, 16–17px body/reader text, original SVG environment illustrations.
-- Six authored worlds, 18 episodes, 54 choices with distinct consequences. Scripted stories converge on the next authored episode; AI can branch from any decision.
-- Separate per-life history, current decision, and saved AI-generated episode; browser-local notes, photos, favourites and export.
-- Three character-specific daily scenes per life, five offline plan variants, optional AI personalisation and free-text situation role-play.
-- Optional Gemini-powered custom world creation, free responses and continuing stories. No credentials included.
+## What's new
+- Today, Identities, My World; high-contrast ivory/ink layout.
+- Six developed identities, 24 inner monologues, 18 daily moments, 24 situation examples with thoughts/dialogue/action, imagined messages, calendars, photo prompts, notes and music searches.
+- Switch perspectives: compare two identities; category-based written examples offline, AI for specific real situations.
+- Live as if: available-time variants and personalised AI experiences. A day in your other life: fictional daily schedule with optional AI adaptation.
+- Inner dialogue: read, save or listen via browser speech synthesis. Generated monologues can also be played.
+- Your other phone: fictional messages and replies, calendar, illustrated camera-roll prompts, notes, soundtrack search links. AI refreshes messages/calendars and replies. No real messages or calendar events are sent.
+- Create/edit a custom identity manually or with optional AI. Separate world state and saved moments stored locally.
 
-## Personal AI prototype
-Settings accepts a user-supplied Gemini test key and editable model (default gemini-3.8-flash). Key is kept in page memory only and is lost on refresh. Requests go directly to the Google Gemini REST API and may incur charges. Story lore, up to 20 recent decisions and supplied context are sent to Google. Avoid sensitive or identifying details. Use a restricted low-quota key. Never use this client-side approach for a public commercial app; production should use an authenticated, rate-limited backend with server-side credentials.
+## AI
+Settings accepts a user-provided Gemini test API key and editable model (default gemini-2.5-flash). No key is bundled. Key stays in memory until reload/disconnect. AI sends relevant inputs and identity context to Google; charges may apply. Avoid sensitive information and use a restricted test key. Public deployment requires a secure backend, authentication and rate limits.
 
 ## Limitations
-This is not a fully deployed commercial product. No account, cross-device sync, import/restore or AI image/audio generation. Scripted worlds are finite; choices have authored consequences and converge, while AI continuations can diverge. Previous prototype storage remains unchanged, but is not migrated. Gemini connectivity and actual iPhone rendering need live testing with user credentials. The illustrations are original vector scenes, not photography. Local storage can be cleared or exhausted. No promise that imagined scenes change external outcomes.
+Written examples are not free-text analysis; AI is required for personalised free-text output, fresh fictional messages and dynamic replies. Camera roll uses SVG illustrations and descriptions, not generated photos. Audio uses available browser voices, not studio-recorded narration. Browser-local storage only; no sync or import. Earlier prototype storage is preserved but not migrated. Live API and iPhone testing are still required. Imagined worlds are fictional and do not guarantee real outcomes.
