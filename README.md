@@ -1,16 +1,19 @@
-# alter. — Five days in another life
+# alter. — Your life. Different character.
 
-Serve this folder with `python3 -m http.server 8000` and open localhost:8000. No build or dependencies. On HTTPS the service worker caches the app for offline use. Run the data checks with `node --test test.mjs`.
+Serve the root folder with `python3 -m http.server 8000`. Open localhost:8000. There are no build dependencies. Run `node --test test.mjs` with Node 20 or later.
 
-- **Today** opens on a first-person thought. Tap the time under the illustration to change it. Each built-in life has five local time periods and three readings per period. Another moment changes just that period. Listen uses the device’s speech engine.
-- **Other Life** holds fictional messages, a single calendar, illustrated memories, notes and Spotify search links. The five-day thread starts when each identity is first opened. A new message, an optional scripted reply, an event and a caption appear together. Earlier messages remain accessible. After the fifth day the written inbox rotates existing messages. The storyline is finite and does not branch based on replies.
-- **Identities** includes details, saved identities and moments. New identities use a written starter life offline. A description changes the profile, and the selected template provides the written material. Each copy has its own notes, replies and reading history.
-- **How would I handle this?** offers four written examples. Trying another identity here leaves Today unchanged.
+## Play
 
-## Storage and optional AI
+Choose one of three responses on Today. The character’s reaction leads to a small experiment, including Off Duty options that let you try dropping a habit. Tap Something else to change it. Accepted experiments survive a reload. Tap I tried it to keep a reflection or move on. No scoring or streaks.
 
-Existing identity-edition browser data uses the same storage key. Export a local JSON backup from Settings. No cloud sync or import. The first prototype and editorial story branches are untouched.
+- Six identities each have four rotating scenes and twelve choices. A new local day advances the current scene unless a quest is in progress. Surprise me switches characters.
+- Step into character has a first-person introduction and time-of-day readings. Listen uses the device speech engine.
+- Borrow a thought matches six written themes locally. Switch perspectives without changing Today. An optional Gemini test connection supports personalised responses.
+- Mine collects saved thoughts and real-life reflections. Make this mine starts a custom identity with your own assumption and a starter character’s scenes. Past reflections can resurface in that identity’s readings.
+- Play time is optional. Choose five minutes, an hour, until midnight or until switching. Expiry is checked while the app is open and when it becomes visible. No background notifications.
 
-The optional Gemini connection is for private testing with your own restricted key. It resets on reload. AI requests send the selected identity and relevant input to Google, including relevant exchanges for replies, and may incur charges. Personal notes are excluded. Never enter sensitive information. A public AI rollout needs a managed backend and access controls. No AI is required for the written experience. Nothing is sent to real contacts or calendars.
+## Privacy and deployment
 
-Test on a physical iPhone and with a live model before a public rollout.
+The identity-edition storage key is retained. The previous five-day preview is read as a fallback on the same origin. Earlier phone data remains in the JSON export. No sync or import. The simulated phone, calendar, notes, music links and fixed five-day timeline are retired.
+
+AI is off by default. The optional user-supplied key lives only in memory until disconnection or reload. Google receives your chosen identity and situation for personalised requests and comparisons. Use a restricted test key and avoid sensitive details. Charges may apply. A public managed AI launch would need backend controls. The service worker is enabled on HTTPS outside the private preview host.

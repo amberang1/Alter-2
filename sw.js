@@ -1,9 +1,10 @@
-const CACHE = 'alter2-shell-v5';
+const CACHE = 'alter2-shell-v6';
 const SHELL = [
   './',
   './index.html',
   './identities.js',
   './moments.js',
+  './play.js',
   './scenes.js',
   './core.js',
   './alter.css',
