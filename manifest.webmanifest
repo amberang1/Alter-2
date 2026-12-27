@@ -1,13 +1,13 @@
 {
-  "name": "Alter 2.0",
+  "name": "Alter · Play",
   "short_name": "alter.",
   "description": "Try on a different identity.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#FCFAF5",
-  "theme_color": "#FCFAF5",
+  "background_color": "#F9F6EE",
+  "theme_color": "#F9F6EE",
   "icons": [
     {
       "src": "icon.svg",

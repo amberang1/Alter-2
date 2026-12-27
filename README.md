@@ -1,21 +1,19 @@
-# alter. — Identity edition
+# alter. — Your life. Different character.
 
-A real-life identity role-playing experience, not a story game or self-improvement program.
+Serve the root folder with `python3 -m http.server 8000`. Open localhost:8000. There are no build dependencies. Run `node --test test.mjs` with Node 20 or later.
 
-## Run
-No build step. Serve the repository root or use GitHub Pages (main / root). The original Alter 1.0 repository is unchanged. First Alter 2.0 prototype remains on archive-first-playable; the editorial story version remains on archive-editorial-stories.
+## Play
 
-## What's new
-- Today, Identities, My World; high-contrast ivory/ink layout.
-- Six developed identities, 24 inner monologues, 18 daily moments, 24 situation examples with thoughts/dialogue/action, imagined messages, calendars, photo prompts, notes and music searches.
-- Switch perspectives: compare two identities; category-based written examples offline, AI for specific real situations.
-- Live as if: available-time variants and personalised AI experiences. A day in your other life: fictional daily schedule with optional AI adaptation.
-- Inner dialogue: read, save or listen via browser speech synthesis. Generated monologues can also be played.
-- Your other phone: fictional messages and replies, calendar, illustrated camera-roll prompts, notes, soundtrack search links. AI refreshes messages/calendars and replies. No real messages or calendar events are sent.
-- Create/edit a custom identity manually or with optional AI. Separate world state and saved moments stored locally.
+Choose one of three responses on Today. The character’s reaction leads to a small experiment, including Off Duty options that let you try dropping a habit. Tap Something else to change it. Accepted experiments survive a reload. Tap I tried it to keep a reflection or move on. No scoring or streaks.
 
-## AI
-Settings accepts a user-provided Gemini test API key and editable model (default gemini-2.5-flash). No key is bundled. Key stays in memory until reload/disconnect. AI sends relevant inputs and identity context to Google; charges may apply. Avoid sensitive information and use a restricted test key. Public deployment requires a secure backend, authentication and rate limits.
+- Six identities each have four rotating scenes and twelve choices. A new local day advances the current scene unless a quest is in progress. Surprise me switches characters.
+- Step into character has a first-person introduction and time-of-day readings. Listen uses the device speech engine.
+- Borrow a thought matches six written themes locally. Switch perspectives without changing Today. An optional Gemini test connection supports personalised responses.
+- Mine collects saved thoughts and real-life reflections. Make this mine starts a custom identity with your own assumption and a starter character’s scenes. Past reflections can resurface in that identity’s readings.
+- Play time is optional. Choose five minutes, an hour, until midnight or until switching. Expiry is checked while the app is open and when it becomes visible. No background notifications.
 
-## Limitations
-Written examples are not free-text analysis; AI is required for personalised free-text output, fresh fictional messages and dynamic replies. Camera roll uses SVG illustrations and descriptions, not generated photos. Audio uses available browser voices, not studio-recorded narration. Browser-local storage only; no sync or import. Earlier prototype storage is preserved but not migrated. Live API and iPhone testing are still required. Imagined worlds are fictional and do not guarantee real outcomes.
+## Privacy and deployment
+
+The identity-edition storage key is retained. The previous five-day preview is read as a fallback on the same origin. Earlier phone data remains in the JSON export. No sync or import. The simulated phone, calendar, notes, music links and fixed five-day timeline are retired.
+
+AI is off by default. The optional user-supplied key lives only in memory until disconnection or reload. Google receives your chosen identity and situation for personalised requests and comparisons. Use a restricted test key and avoid sensitive details. Charges may apply. A public managed AI launch would need backend controls. The service worker is enabled on HTTPS outside the private preview host.
