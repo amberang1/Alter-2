@@ -26,7 +26,7 @@ window.ALTER_IDENTITIES = [
     "messages": [
       [
         "Maya",
-        "I found that little place with the courtyard. Lunch next week? I’m free Wednesday or Thursday."
+        "Have you still got my blue cardigan? I think I left it on your chair."
       ],
       [
         "Jo · next door",
@@ -47,8 +47,8 @@ window.ALTER_IDENTITIES = [
         "Optional ceramics class"
       ],
       [
-        "14:00",
-        "Lunch with Maya"
+        "Afternoon",
+        "A walk through the neighbourhood"
       ],
       [
         "Evening",
@@ -69,22 +69,22 @@ window.ALTER_IDENTITIES = [
       "work": [
         "This needs a place in the schedule, not the whole evening.",
         "I can look at this tomorrow. What is the actual deadline?",
-        "Check existing commitments, agree a realistic time, and return to your evening."
+        "I’ll check my diary, agree a time and go back to dinner."
       ],
       "money": [
         "Would I still want this if there were no sale?",
         "I'll think about it and check my budget first.",
-        "Distinguish genuine enjoyment from urgency; use your actual budget."
+        "I’ll close the tab and see if I remember it tomorrow."
       ],
       "social": [
         "I would rather choose something I genuinely enjoy.",
         "That sounds nice. Could we do lunch instead?",
-        "Offer a time or activity that suits you; declining is also fine."
+        "I’ll suggest a time I actually have free."
       ],
       "other": [
         "There is probably a straightforward next step.",
         "Let me have a look and get back to you.",
-        "Separate the decision from the noise; choose one practical next move."
+        "I’ll find the one thing I need to know before I decide."
       ]
     }
   },
@@ -119,7 +119,7 @@ window.ALTER_IDENTITIES = [
       ],
       [
         "Leila · design",
-        "I tried the other colour and I think it works better. Want to see both in daylight?"
+        "I’ve left the new catalogue on your desk. Page twelve is my favourite."
       ],
       [
         "Sam",
@@ -158,22 +158,22 @@ window.ALTER_IDENTITIES = [
       "work": [
         "What result do we actually need, and who owns it?",
         "What's the deadline and desired outcome? I'll check where this fits.",
-        "Clarify scope and trade-offs before promising additional work."
+        "I’ll check what would have to move before I promise anything."
       ],
       "money": [
         "Does this improve the product or just look impressive?",
         "Can you quote a smaller test order first?",
-        "Review real costs and available cash before committing."
+        "I’ll look at the cost of a small trial first."
       ],
       "social": [
         "I have a whole life outside of work.",
         "I'm free Friday, but let's not make it a work dinner.",
-        "Choose the social plan on its own merits, without turning it into networking."
+        "I’ll see who’s going and decide if I’d enjoy their company."
       ],
       "other": [
         "We can test a small version first.",
         "What's the simplest way to find out?",
-        "Choose a reversible step with an observable result."
+        "I’ll try the smallest version this week."
       ]
     }
   },
@@ -208,7 +208,7 @@ window.ALTER_IDENTITIES = [
       ],
       [
         "Ellis · bookshop",
-        "The book you asked about is back on the shelf, if you’re passing."
+        "A new shelf of travel books just went up. Come and have a look when you’re passing."
       ],
       [
         "Jo",
@@ -226,7 +226,7 @@ window.ALTER_IDENTITIES = [
       ],
       [
         "Afternoon",
-        "Bookshop if convenient"
+        "A long walk home"
       ],
       [
         "Evening",
@@ -247,22 +247,22 @@ window.ALTER_IDENTITIES = [
       "work": [
         "There may be another way to get this done.",
         "Could you send me a bit more context? There might be a simpler option.",
-        "Ask about alternatives before assuming the first plan is the only one."
+        "I’ll ask if anyone’s already done part of this."
       ],
       "money": [
         "A good opportunity is worth checking, not blindly taking.",
         "Is there another option or a better price?",
-        "Verify the offer, costs and your real budget; don't rely on luck."
+        "I’ll compare the other offer and check what I can spend."
       ],
       "social": [
         "I might have a good time; I can also leave early.",
         "That could be fun. What are the plans?",
-        "Get the details and decide whether you're genuinely interested."
+        "I’ll ask what time it starts and leave room to change my mind."
       ],
       "other": [
         "Interesting. What else is possible here?",
         "Let me see what the options are.",
-        "Look for one realistic possibility you haven't checked yet."
+        "I’ll check the option I nearly ruled out."
       ]
     }
   },
@@ -293,7 +293,7 @@ window.ALTER_IDENTITIES = [
     "messages": [
       [
         "Alex · fictional partner",
-        "Do we have enough pasta for dinner? Also, look at the dog in the raincoat I saw."
+        "Look at the dog in the raincoat I just saw. Even the hood has ears."
       ],
       [
         "Jess",
@@ -336,22 +336,22 @@ window.ALTER_IDENTITIES = [
       "work": [
         "This is one part of my day, not the whole thing.",
         "I'll finish what I can today and pick up the rest tomorrow.",
-        "Respect actual deadlines and keep whatever personal time is available."
+        "I’ll confirm the deadline and let Alex know when I’ll be home."
       ],
       "money": [
         "We can enjoy something without making it expensive.",
         "How about cooking at home instead?",
-        "Choose an affordable option using your actual resources."
+        "I’ll see what we already have in the kitchen."
       ],
       "social": [
         "I can like someone and still have plans of my own.",
         "I'd love to catch up. Does Sunday work?",
-        "Communicate clearly and respect both people's real preferences."
+        "I’ll suggest Sunday and keep my evening free."
       ],
       "other": [
         "I don't need to make this into a referendum on being loved.",
         "Can we talk about what actually happened?",
-        "Separate what you know from what you're imagining, and choose a kind, realistic response."
+        "I’ll ask what happened before I invent an explanation."
       ]
     }
   },
@@ -382,7 +382,7 @@ window.ALTER_IDENTITIES = [
     "messages": [
       [
         "Min",
-        "I found a poster with that exact weird green you were talking about."
+        "I saved the exhibition brochure for you. The paper feels incredible."
       ],
       [
         "Ada",
@@ -425,22 +425,22 @@ window.ALTER_IDENTITIES = [
       "work": [
         "The actual brief matters more than the number of versions.",
         "Can we agree which direction we're exploring before I revise it?",
-        "Ask for clear criteria and protect time for the actual work."
+        "I’ll send one rough version for feedback first."
       ],
       "money": [
         "I like the design. That doesn't mean I need to buy it.",
         "I'll save a reference and think about it.",
-        "Use existing materials or check a real budget first."
+        "I’ll save a photo and see what I already have at home."
       ],
       "social": [
         "Different tastes make this interesting.",
         "I like the other one, actually. What do you like about this?",
-        "State your genuine preference without turning it into a debate."
+        "I’ll suggest the little place with the courtyard."
       ],
       "other": [
         "What detail am I overlooking?",
         "Could we try one other version?",
-        "Explore a low-cost alternative and see what changes."
+        "I’ll try a second version on the back of this envelope."
       ]
     }
   },
@@ -479,7 +479,7 @@ window.ALTER_IDENTITIES = [
       ],
       [
         "Jo",
-        "Left your book by the door. Thanks!"
+        "I’m popping downstairs later. Need anything?"
       ]
     ],
     "calendar": [
@@ -513,23 +513,23 @@ window.ALTER_IDENTITIES = [
     "situations": {
       "work": [
         "The request itself is the thing to deal with, not the tone.",
-        "I can do X by tomorrow; Y would need to move.",
-        "Clarify priorities and respond to what was actually asked."
+        "I can have it ready tomorrow if we move the other deadline. Which comes first?",
+        "I’ll answer the question and leave the tone alone."
       ],
       "money": [
         "I don't need to buy this to prove anything.",
         "No thanks, I'm going to leave it for now.",
-        "Check whether you want it and whether it fits your budget."
+        "I’ll put it back and finish my shopping."
       ],
       "social": [
         "A preference isn't a declaration of war.",
         "I'd rather go to the other place, if that works for you.",
-        "Say your preference plainly and allow others to have theirs."
+        "I’ll tell them where I’d actually like to go."
       ],
       "other": [
         "What is actually happening, as opposed to what I suspect?",
         "I'll think about it and get back to you.",
-        "Choose a proportionate response to the known facts."
+        "I’ll give it the length of a cup of tea."
       ]
     }
   }
