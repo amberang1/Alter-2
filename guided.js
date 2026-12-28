@@ -1,451 +1,60 @@
 "use strict";
-// Each scene starts with a situation and a thought. Both choices get their own outcome.
-function moment(title, scene, thought, a, one, b, two, action) {
-  return {
-    title,
-    scene,
-    thought,
-    choices: [
-      { label: a, end: one },
-      { label: b, end: two },
-    ],
-    action,
-  };
-}
-function theme(goal, belief, scenes) {
-  return { goal, belief, scenes };
-}
 const motifs = [
-  theme(
-    "Charisma",
-    "I’m comfortable starting conversations, even when I don’t know anyone yet.",
-    [
-      moment(
-        "I only know the host",
-        "I’m at a friend’s birthday dinner. My friend is busy greeting people and the person next to me is looking through the menu.",
-        "I’d rather start talking now than spend the next ten minutes looking at my phone.",
-        "Ask how they know my friend",
-        "“How do you know each other?” They tell me they used to work together. I ask what my friend was like as a colleague.",
-        "Ask about the food",
-        "“Have you been here before? I can’t decide what to order.” They recommend two dishes and we agree to share both.",
-        "Next time you’re beside someone new, ask about something you have in common.",
-      ),
-      moment(
-        "Joining the conversation",
-        "A few people are talking about a show I just finished. I’ve got a completely different opinion about the ending.",
-        "I actually liked it. I’m curious why they didn’t.",
-        "Share my take",
-        "“I liked that she left. I’d have done the same.” Someone asks why, and I tell them.",
-        "Ask what they expected",
-        "“How did you want it to end?” Two people start answering at once. I get to hear both versions.",
-        "Say what you actually think about something small.",
-      ),
-      moment(
-        "Someone’s been left out",
-        "I’m catching up with friends when I notice the person who just joined us hasn’t said much. We’re all talking about a trip they didn’t come on.",
-        "They probably have no idea who we’re talking about.",
-        "Fill them in",
-        "I explain who we mean and why the story came up. They laugh and tell us something similar happened to them.",
-        "Change the subject",
-        "“Didn’t you just get back from a trip too?” I ask. They pull out their phone to show us where they went.",
-        "Bring someone into a conversation with a question they can answer.",
-      ),
-    ],
-  ),
-  theme(
-    "Financial freedom",
-    "I have enough for my regular expenses and savings. I can spend money on things I enjoy.",
-    [
-      moment(
-        "An unexpected repair",
-        "My washing machine needs fixing. I’ve got the quote and I can cover it from my repair fund without changing my plans for the month.",
-        "I’m glad I put that money aside. Now I just need to decide when to get it fixed.",
-        "Book the repair",
-        "I take the first appointment that works for me and get back to my day.",
-        "Check the warranty",
-        "I find the receipt and call to find out what’s covered before I book.",
-        "Check the facts about one expense you’ve been worrying about.",
-      ),
-      moment(
-        "A weekend away",
-        "My friends suggest a short trip. I check the dates and my travel budget. I can afford either of the two places they’ve shortlisted.",
-        "Which one would I actually enjoy?",
-        "Choose the central hotel",
-        "I tell them I’d like to stay near the places we want to visit. We can walk to dinner.",
-        "Choose the quieter one",
-        "I vote for the smaller place with a pool. I’d love a day with nothing planned.",
-        "Name one thing you value enough to budget for.",
-      ),
-      moment(
-        "Payday",
-        "My bills are paid and my savings transfer has gone through. There’s money left for something I’ve wanted to do for a while.",
-        "I check the price of the cooking class I’ve been looking at for months. It fits my budget.",
-        "Try one session",
-        "I book the Saturday class. I can decide afterwards if I want to keep going.",
-        "Invite a friend",
-        "I send my friend the schedule. We find an evening that works for both of us.",
-        "Look up the real cost of something you’ve been putting off.",
-      ),
-    ],
-  ),
-  theme(
-    "A home I love",
-    "I live somewhere that suits the way I actually spend my time. I enjoy coming home.",
-    [
-      moment(
-        "Having people over",
-        "Two friends ask where we should meet on Friday. I have enough space for everyone to sit comfortably, and I’d rather stay in.",
-        "We could just come to mine.",
-        "Offer to host dinner",
-        "“Come over at seven. We can order in.” They start sending restaurant options.",
-        "Plan a film night",
-        "I offer my place and send them two film options. One friend volunteers to bring snacks.",
-        "Make one spot in your home comfortable for how you use it.",
-      ),
-      moment(
-        "A room I actually use",
-        "I’ve got a spare corner by the window. I was going to put a shelf there, but I spend most evenings reading on the sofa with a lamp that’s too far away.",
-        "I could make this my reading spot.",
-        "Move the chair",
-        "I move my favourite chair over and sit down with a book to see how it feels.",
-        "Try the lamp first",
-        "I move the lamp next to the sofa. That’s better. I’ll leave the corner empty for now.",
-        "Move one thing that makes a daily routine easier.",
-      ),
-      moment(
-        "Getting home late",
-        "I get home after a long day. My keys go on the hook, my shoes go by the door and I know exactly where everything is.",
-        "I’m so glad I made this place easy to live in.",
-        "Settle in for dinner",
-        "I heat up leftovers and sit at the table with a show I’ve been saving.",
-        "Get comfortable first",
-        "I change into my favourite clothes and put my phone on charge in the other room.",
-        "Give one thing you often lose a regular place.",
-      ),
-    ],
-  ),
-  theme(
-    "A loving partner",
-    "My partner and I can tell each other what we need. I feel cared for in everyday ways.",
-    [
-      moment(
-        "A rough day",
-        "I’ve just got home. My partner notices I’m quieter than usual and asks, “Do you want to talk about it or do you need a bit of time?”",
-        "I’m glad they asked. I know what would help.",
-        "Ask them to listen",
-        "“Can I tell you what happened? I don’t need advice yet.” They put their phone down and sit with me.",
-        "Ask for a little time",
-        "“Can I have twenty minutes first?” Later, I go find them and tell them how my day went.",
-        "When someone offers support, tell them what would actually help.",
-      ),
-      moment(
-        "Making weekend plans",
-        "My partner wants to see friends on Saturday. I was hoping we’d have some time together because we’ve barely seen each other this week.",
-        "I can say I miss them.",
-        "Ask for breakfast together",
-        "“Can we go for breakfast, just us?” We pick a place we both like.",
-        "Plan a night in",
-        "“I’d love a night together this weekend. How’s Sunday?” We agree to keep it free.",
-        "Make a specific invitation instead of hoping someone guesses.",
-      ),
-      moment(
-        "I’ve got good news",
-        "Something I’ve worked on for months has finally gone well. My partner picks up on the second ring. “How did it go?”",
-        "I want to tell them every detail.",
-        "Tell the whole story",
-        "They listen, then ask about the part I was most nervous about. They remembered.",
-        "Celebrate together",
-        "“Can we do something after work?” We decide to go back to the place we had our first date.",
-        "Share one small win with someone you trust.",
-      ),
-    ],
-  ),
-  theme(
-    "A slim, healthy body",
-    "I feel comfortable in my clothes and enjoy taking care of myself.",
-    [
-      moment(
-        "Getting dressed",
-        "I’m meeting friends for lunch. I’ve got two outfits I like and both fit comfortably. I’ve still got ten minutes before I need to leave.",
-        "What do I feel like wearing today?",
-        "Wear the brighter one",
-        "I put it on and head out early. I’m looking forward to seeing everyone.",
-        "Pick the comfortable favourite",
-        "I choose the one I can walk around in all afternoon and text my friends that I’m on my way.",
-        "Pick something that fits comfortably today.",
-      ),
-      moment(
-        "A group photo",
-        "Someone asks if we can take a group photo before we leave. I’ve had a good time and I’d like to be in it too.",
-        "I want a copy of this one.",
-        "Join my friends",
-        "I put my arm around a friend. We start laughing just as the photo is taken.",
-        "Set a timer",
-        "I prop up my phone so everyone can be in the picture, including the friend who usually takes it.",
-        "Notice what you enjoyed about a recent day with other people.",
-      ),
-      moment(
-        "A free evening",
-        "I’ve got time to move a little before dinner. I check how I’m feeling after a busy day.",
-        "What would feel good right now?",
-        "Take a short walk",
-        "I put on a podcast and take the route I like through the neighbourhood.",
-        "Stay in and stretch",
-        "I play a favourite song and stretch for as long as it feels comfortable.",
-        "Choose movement or rest based on how you feel today.",
-      ),
-    ],
-  ),
-  theme(
-    "Self-trust",
-    "I make my own decisions and I’m comfortable changing my mind.",
-    [
-      moment(
-        "Everyone has an opinion",
-        "I’m deciding whether to take a weekend class. One friend says it’s a waste of time. Another thinks I should sign up. I’ve already checked the cost and dates.",
-        "Do I actually want to spend my Saturdays doing this?",
-        "Give it a try",
-        "I book a trial session so I can decide from experience.",
-        "Keep my weekends free",
-        "I decide to pass. I don’t ask another friend to talk me into it.",
-        "Make one small decision before asking for advice.",
-      ),
-      moment(
-        "I’ve changed my mind",
-        "I said I could help organise an event. Now that I know how much work it involves, I can’t manage all of it.",
-        "I’d rather be clear now than let people down later.",
-        "Offer a smaller role",
-        "“I can handle the invites. Can someone else take care of the venue?”",
-        "Step back",
-        "“I’ve looked at my week and I can’t take this on. I wanted to let you know early.”",
-        "Check your schedule before saying yes.",
-      ),
-      moment(
-        "A different opinion",
-        "Everyone else seems happy with the plan. I’ve noticed the dates overlap with another commitment.",
-        "I might be missing something. I’ll ask.",
-        "Bring it up now",
-        "“Have we checked those dates? I think there’s a clash.” We pull up the calendar together.",
-        "Check my calendar",
-        "I confirm the dates and send the group two alternatives I can make.",
-        "Ask about one detail you’re unsure of.",
-      ),
-    ],
-  ),
-  theme(
-    "My own business",
-    "I run a business that pays me well. I choose which work I take on.",
-    [
-      moment(
-        "Someone asks for a discount",
-        "A potential customer likes what I offer but asks if I can lower the price. I know my costs and I have enough work booked this month.",
-        "I can stick to my price and still be helpful.",
-        "Keep the original price",
-        "“That’s my price for everything we discussed. I’m happy to talk through what’s included.”",
-        "Offer a smaller option",
-        "“What’s most important to you? I can suggest a simpler option that costs less.”",
-        "Practise stating a price or a boundary without apologising.",
-      ),
-      moment(
-        "A previous customer comes back",
-        "A customer asks if I can do more work for them. They want it next week, when I’m already fully booked.",
-        "I’d like to work with them again. What can I actually promise?",
-        "Offer the next opening",
-        "I give them my earliest available date. They check their schedule and we agree on a time.",
-        "Ask about the deadline",
-        "I ask which part is urgent. It turns out they only need an estimate by Friday.",
-        "Ask about timing before saying yes to extra work.",
-      ),
-      moment(
-        "A day off",
-        "I’m taking Friday off. A customer sends a question that can wait until Monday.",
-        "I already told them when I’d be back.",
-        "Leave it for Monday",
-        "I close the app and go back to my plans. The message is there when I start work again.",
-        "Schedule a reminder",
-        "I add a task for Monday morning so I don’t have to keep reminding myself.",
-        "Choose when you’ll deal with one non-urgent request.",
-      ),
-    ],
-  ),
-  theme(
-    "Time freedom",
-    "I have time for the things I care about, even on weekdays.",
-    [
-      moment(
-        "A free afternoon",
-        "I finish everything I planned to do by two. A friend who lives nearby asks if I’m free.",
-        "I’ve got time. Do I feel like company?",
-        "Meet up",
-        "We agree to meet for an hour. I leave my laptop at home.",
-        "Keep the afternoon free",
-        "“I’m going to have a quiet afternoon. Are you around tomorrow?” I get back to my book.",
-        "Keep a short break free of errands.",
-      ),
-      moment(
-        "Picking a time",
-        "Someone asks when I’m free for a call. I’ve got an open morning and two calls already planned for the afternoon.",
-        "I like having a whole morning to myself.",
-        "Group the calls",
-        "I offer a time after the other calls and keep the morning clear.",
-        "Ask for the question",
-        "“What did you want to go over?” We sort it out in two messages.",
-        "Offer a time that works well for you.",
-      ),
-      moment(
-        "An evening to myself",
-        "I’m done for the day. The laundry can wait and I don’t have to get up early tomorrow.",
-        "I can finally start that series everyone keeps talking about.",
-        "Watch an episode",
-        "I settle in and watch the first episode without checking my messages.",
-        "Call a friend first",
-        "I ring the friend who recommended it. We end up talking for an hour.",
-        "Make time for one thing you’ve been looking forward to.",
-      ),
-    ],
-  ),
-  theme(
-    "Travel",
-    "I get to visit new places and plan trips at a pace I enjoy.",
-    [
-      moment(
-        "A day with no bookings",
-        "I’m in a city I’ve wanted to visit for years. I’ve already seen the main sights and have a whole day left.",
-        "What would I do here if I lived here?",
-        "Explore a neighbourhood",
-        "I take the train a few stops and find a busy place for lunch near the station.",
-        "Go back somewhere I liked",
-        "I go back to the market I rushed through yesterday. This time I have time to look around.",
-        "Pick one place nearby you’d like to explore.",
-      ),
-      moment(
-        "Choosing a trip",
-        "I have time off next month. I’ve narrowed the trip down to a city break or a few days by the sea. Both fit my budget.",
-        "How do I want to feel when I get back?",
-        "Plan a city break",
-        "I choose the city and make a short list of things I’d be sorry to miss.",
-        "Book a quiet stay",
-        "I choose the coast and leave most of the trip unplanned.",
-        "Decide what matters most on your next day off.",
-      ),
-      moment(
-        "It’s raining",
-        "I planned to spend the day outside but the forecast says heavy rain until four. I’ve got another day here tomorrow.",
-        "I can move a few things around.",
-        "Find something indoors",
-        "I check the local listings and find a museum with an exhibition I’d like.",
-        "Take the morning off",
-        "I have a late breakfast and move my walk to tomorrow.",
-        "Let one plan change if it no longer makes sense.",
-      ),
-    ],
-  ),
-  theme(
-    "Close friendships",
-    "I have friends I can call for ordinary things as well as the big stuff.",
-    [
-      moment(
-        "We keep saying we’ll meet",
-        "A friend sends me a photo from the last time we met. We both thought it was a few weeks ago. It’s been three months.",
-        "I miss them. I’ll suggest an actual time.",
-        "Offer two dates",
-        "“Lunch on Saturday or dinner next Thursday?” They pick Thursday and we put it in our calendars.",
-        "Ask for a call",
-        "“Are you free for a quick catch-up now?” We talk while we both get dinner ready.",
-        "Offer someone a specific time to catch up.",
-      ),
-      moment(
-        "I need a hand",
-        "I’m moving a heavy table this weekend. A friend has offered to help and I know it’ll be easier with two of us.",
-        "I’d be happy to help them if they asked.",
-        "Accept the offer",
-        "“Yes please. Is ten okay?” We finish in a few minutes and have breakfast together.",
-        "Find a better time",
-        "They’re busy on Saturday, so we move it to Sunday. There’s no rush.",
-        "Accept a small offer of help if you want it.",
-      ),
-      moment(
-        "A friend cancels",
-        "My friend has had a hard week and cancels dinner. They ask if we can do something less tiring.",
-        "I just want to spend time together.",
-        "Suggest a call",
-        "We chat for half an hour from our own sofas.",
-        "Offer another day",
-        "We agree to try again when they’ve had some rest. I send a message the next day to see how they are.",
-        "Offer someone an easy way to stay in touch.",
-      ),
-    ],
-  ),
-  theme("Inner peace", "I can relax even when I still have things to do.", [
-    moment(
-      "Still waiting for a reply",
-      "I sent a message an hour ago and I’ve checked my phone four times. There’s nothing else I need to send.",
-      "I don’t know what’s taking them so long. I can leave it for now.",
-      "Put my phone away",
-      "I leave it in the other room while I finish lunch.",
-      "Set a time to check",
-      "I decide to look again after my next appointment and get back to what I was doing.",
-      "Choose when you’ll next check for a reply.",
-    ),
-    moment(
-      "A mistake I keep replaying",
-      "I mixed up two names earlier. I corrected myself and the conversation carried on. Now I’m thinking about it again.",
-      "If someone else did that, I’d have forgotten by now.",
-      "Check what actually happened",
-      "I remember that we spent the next ten minutes talking normally. I’ve already apologised.",
-      "Go back to my evening",
-      "I let the thought pass and put on the next episode of my show.",
-      "Ask yourself whether the situation still needs anything from you.",
-    ),
-    moment(
-      "A busy tomorrow",
-      "I’m getting ready for bed and thinking about everything I have to do tomorrow. I know what time I need to start.",
-      "What would help me switch off?",
-      "Write down the first task",
-      "I make a short note so I won’t have to remember it in the morning.",
-      "Set things out",
-      "I put what I need by the door and leave the rest for tomorrow.",
-      "Pick one thing you can leave until tomorrow.",
-    ),
-  ]),
-  theme(
-    "A creative life",
-    "I make time for creative work and share it when I’m ready.",
-    [
-      moment(
-        "Sharing a first draft",
-        "I’ve finished the first version of a project. A friend who’s been following it asks if they can see it.",
-        "I’d like feedback on one part I’m still unsure about.",
-        "Ask a specific question",
-        "“Could you tell me which part caught your attention first?” Their answer helps me decide what to keep.",
-        "Show a small section",
-        "I share the part I’m happiest with and explain what I want to try next.",
-        "Ask for feedback on one specific thing.",
-      ),
-      moment(
-        "I’ve got half an hour",
-        "I’ve set aside time for a project. I open my notes and find three ideas I’d like to try.",
-        "Which one sounds fun right now?",
-        "Try the easiest idea",
-        "I get a rough version finished before the half hour is up.",
-        "Try the unfamiliar one",
-        "I test a technique I’ve never used before and make a note of what worked.",
-        "Give yourself ten minutes to try an idea.",
-      ),
-      moment(
-        "Deciding when to stop",
-        "I’ve changed the same detail three times. I’m starting to like the original version best.",
-        "I need to see this again tomorrow.",
-        "Save both versions",
-        "I put both versions side by side. When I come back the next day, the choice is easy.",
-        "Ask for a second opinion",
-        "I show someone both options without telling them which I prefer. They spot something I missed.",
-        "Save a draft before making another change.",
-      ),
-    ],
-  ),
+  {
+    goal: "Charisma",
+    belief:
+      "I’m comfortable starting conversations, even when I don’t know anyone yet.",
+  },
+  {
+    goal: "Financial freedom",
+    belief:
+      "I have enough for my regular expenses and savings. I can spend money on things I enjoy.",
+  },
+  {
+    goal: "A home I love",
+    belief:
+      "I live somewhere that suits the way I actually spend my time. I enjoy coming home.",
+  },
+  {
+    goal: "A loving partner",
+    belief:
+      "My partner and I can tell each other what we need. I feel cared for in everyday ways.",
+  },
+  {
+    goal: "A slim, healthy body",
+    belief: "I feel comfortable in my clothes and enjoy taking care of myself.",
+  },
+  {
+    goal: "Self-trust",
+    belief: "I make my own decisions and I’m comfortable changing my mind.",
+  },
+  {
+    goal: "My own business",
+    belief:
+      "I run a business that pays me well. I choose which work I take on.",
+  },
+  {
+    goal: "Time freedom",
+    belief: "I have time for the things I care about, even on weekdays.",
+  },
+  {
+    goal: "Travel",
+    belief: "I get to visit new places and plan trips at a pace I enjoy.",
+  },
+  {
+    goal: "Close friendships",
+    belief:
+      "I have friends I can call for ordinary things as well as the big stuff.",
+  },
+  {
+    goal: "Inner peace",
+    belief: "I can relax even when I still have things to do.",
+  },
+  {
+    goal: "A creative life",
+    belief: "I make time for creative work and share it when I’m ready.",
+  },
 ];
-
 const resets = [
   [
     "Self-doubt",
@@ -484,368 +93,6 @@ const resets = [
   ],
 ];
 // A shorter format for later visits. The options are the actual words or actions to try.
-const followUps = {
-  Charisma: [
-    [
-      "Meeting someone again",
-      "I recognise someone from last week’s class. I remember what we talked about, but their name has slipped my mind.",
-      "I’d like to say hi anyway.",
-      "“Hi again! How did your interview go?”",
-      "They give me an update and introduce me to their friend.",
-      "“Remind me of your name?”",
-      "We swap names again. They’d forgotten mine too.",
-    ],
-    [
-      "Giving a compliment",
-      "Someone has just given a presentation I really enjoyed. They’re packing up and I have time to say hello.",
-      "What did I like about it?",
-      "Mention the example I liked",
-      "“The story about your first job made a lot of sense to me.” We compare first jobs for a minute.",
-      "Ask about their work",
-      "“How did you get into this?” They tell me where they started.",
-    ],
-    [
-      "Ending a conversation",
-      "I’ve enjoyed talking to someone at a party and I’m ready to leave.",
-      "I’d like to talk to them again.",
-      "Ask to stay in touch",
-      "“Can we swap numbers? I’d love to hear how it goes.”",
-      "Suggest meeting again",
-      "“I’m coming back next week. Will I see you here?”",
-    ],
-  ],
-  "Financial freedom": [
-    [
-      "A pay rise",
-      "My income has gone up. I’ve covered the bills and I get to decide what to do with the extra.",
-      "What would make the biggest difference to me?",
-      "Save for a bigger goal",
-      "I work out how much closer I’ll be in six months.",
-      "Make weekdays easier",
-      "I set aside some money for help with a chore I dislike.",
-    ],
-    [
-      "An invitation",
-      "Two friends suggest an expensive dinner. I can afford it, but I don’t especially like the place.",
-      "I’d rather spend that money on something I enjoy.",
-      "Suggest a different place",
-      "I send them a menu I think we’d all like.",
-      "Join them afterwards",
-      "We agree to meet for dessert nearby.",
-    ],
-    [
-      "A free Saturday",
-      "I’m offered extra paid work this weekend. I’ve got enough set aside to take the day off.",
-      "Do I want the extra work?",
-      "Keep Saturday free",
-      "I turn it down and keep my plans.",
-      "Offer another date",
-      "I ask if they still need help next week.",
-    ],
-  ],
-  "A home I love": [
-    [
-      "Working from home",
-      "I finally have room for a desk. I take video calls and I’d like a little privacy.",
-      "Where will I be comfortable working?",
-      "Face the window",
-      "I check the light on a test call before moving everything.",
-      "Try the spare room",
-      "I close the door. It’s much quieter in here.",
-    ],
-    [
-      "A visitor",
-      "Someone I care about is coming to stay. I have space for them and want them to feel at home.",
-      "What would help them settle in?",
-      "Make space for their things",
-      "I clear a drawer and leave a spare key out.",
-      "Ask about breakfast",
-      "I find out what they like and put it on my shopping list.",
-    ],
-    [
-      "A favourite photo",
-      "I’ve printed a photo that always makes me smile. I’m deciding where to put it.",
-      "Where will I see it most often?",
-      "Put it by the door",
-      "It’s the first thing I see when I get home.",
-      "Keep it near my bed",
-      "I see it when I reach over to set my alarm.",
-    ],
-  ],
-  "A loving partner": [
-    [
-      "Running late",
-      "My partner texts to say they’ll be late for dinner. I’m hungry and we’d planned to eat together.",
-      "I can tell them what works for me.",
-      "Start dinner now",
-      "“I’ll eat now and sit with you when you get in.”",
-      "Ask when they’ll arrive",
-      "They’re ten minutes away, so I wait and we eat together.",
-    ],
-    [
-      "We disagree",
-      "My partner and I disagree about holiday plans. We’ve both started repeating ourselves.",
-      "I want to understand what they care about.",
-      "Ask about their priority",
-      "“What’s the one thing you’d hate to miss?” We start there.",
-      "Suggest a break",
-      "We take a walk and come back to the conversation later.",
-    ],
-    [
-      "A small surprise",
-      "My partner has taken care of an errand I was dreading. I want them to know I noticed.",
-      "That’s made my day a lot easier.",
-      "Thank them directly",
-      "“I was really putting that off. Thanks for doing it.”",
-      "Offer a hand",
-      "“You’ve saved me so much time. Can I take care of dinner?”",
-    ],
-  ],
-  "A slim, healthy body": [
-    [
-      "Trying something new",
-      "A friend invites me to a beginner dance class. I’m interested, but I’ve never done it before.",
-      "I’m allowed to be a beginner.",
-      "Go together",
-      "We get a few steps wrong and keep going.",
-      "Ask about the class",
-      "I check what the session involves and choose a pace that suits me.",
-    ],
-    [
-      "A favourite pair of jeans",
-      "I like how these jeans look, but they’re uncomfortable when I sit down.",
-      "I want clothes that feel good all day.",
-      "Try another fit",
-      "I sit down in the next pair before deciding.",
-      "Wear something else",
-      "I choose something I already know I feel good in.",
-    ],
-    [
-      "An unhelpful comment",
-      "Someone comments on my body. I don’t want to make my appearance the topic of conversation.",
-      "I can change the subject.",
-      "Say that directly",
-      "“I’d rather we didn’t talk about my body.”",
-      "Move on",
-      "“Anyway, how was your weekend?” We start talking about their trip.",
-    ],
-  ],
-  "Self-trust": [
-    [
-      "A recommendation",
-      "A friend recommends a course they loved. I’m unsure it covers what I want to learn.",
-      "What do I want to get out of it?",
-      "Read the outline",
-      "I find the topic I was hoping for and check how much time it gets.",
-      "Ask the teacher",
-      "I send a question about what I’ll be able to do by the end.",
-    ],
-    [
-      "Choosing where to eat",
-      "I’m asked where I’d like to go for dinner. I usually say anywhere. Today I have a preference.",
-      "I’d actually love noodles.",
-      "Suggest a place",
-      "I name the place I like and ask if that works for everyone.",
-      "Suggest the food",
-      "“How about noodles?” Someone knows a new place nearby.",
-    ],
-    [
-      "A second opinion",
-      "I’ve already made a decision and I’m about to ask a third person what they think.",
-      "Is there anything I still need to know?",
-      "Check one detail",
-      "I verify the only thing I was unsure about.",
-      "Stick with my choice",
-      "I close the chat and get on with my plan.",
-    ],
-  ],
-  "My own business": [
-    [
-      "A new enquiry",
-      "Someone asks what my business does. I have a minute to explain.",
-      "What would be useful to them?",
-      "Ask what they need",
-      "I find out what they’re looking for and explain where I can help.",
-      "Give an example",
-      "I describe one problem I recently solved for a customer.",
-    ],
-    [
-      "A late payment",
-      "A customer’s payment was due last week. My business has enough cash to cover the delay, but I want to sort it out.",
-      "A polite reminder is reasonable.",
-      "Send a reminder",
-      "“Could you confirm when we can expect payment?” I attach the invoice.",
-      "Check with their team",
-      "I ask who handles payments and get the right contact.",
-    ],
-    [
-      "An opportunity",
-      "I’m asked to take part in an event for free. My calendar is full and the organiser wants an answer today.",
-      "What would make this worth my time?",
-      "Ask about a fee",
-      "“Do you have a budget for this?” I wait for their answer before deciding.",
-      "Decline the invitation",
-      "I thank them and keep the day for work I’ve already committed to.",
-    ],
-  ],
-  "Time freedom": [
-    [
-      "A weekday appointment",
-      "I can choose my own hours now. The only appointment available this week is at noon.",
-      "I can plan around that.",
-      "Book the noon slot",
-      "I leave enough time to get there without rushing.",
-      "Take the afternoon off",
-      "I finish my work early and plan lunch nearby afterwards.",
-    ],
-    [
-      "An empty Sunday",
-      "I’ve kept Sunday free and a few errands have come up. None is urgent.",
-      "How much of my day do I want to spend on this?",
-      "Do one errand",
-      "I finish the nearest one and go home.",
-      "Group them for later",
-      "I save them for a day when I’ll already be in the area.",
-    ],
-    [
-      "An early finish",
-      "I finish a task an hour ahead of schedule. I could start tomorrow’s work now.",
-      "I’d like to use the hour for myself.",
-      "Go outside",
-      "I take a walk while it’s still light.",
-      "Call someone",
-      "I finally have time for a proper conversation.",
-    ],
-  ],
-  Travel: [
-    [
-      "Packing for a trip",
-      "I’m away for three nights and deciding how much to take.",
-      "What do I actually use when I travel?",
-      "Pack light",
-      "I choose clothes I can wear more than once and fit everything into one bag.",
-      "Plan for comfort",
-      "I make room for the shoes I know I can walk in all day.",
-    ],
-    [
-      "A local recommendation",
-      "I ask someone at my hotel where they usually go for dinner. They suggest a place I haven’t heard of.",
-      "It sounds good. How do I get there?",
-      "Ask for directions",
-      "They show me the route on a map.",
-      "Check the menu first",
-      "I find a dish I’ve been wanting to try.",
-    ],
-    [
-      "A day trip",
-      "I’ve got time for one day trip before I go home. Two nearby towns look interesting.",
-      "What would I regret missing?",
-      "Choose the closer town",
-      "I spend less time on the train and have a long lunch.",
-      "Choose the one further away",
-      "I take the early train and get to see the place I’ve been reading about.",
-    ],
-  ],
-  "Close friendships": [
-    [
-      "Good news",
-      "My friend tells me they got a job they really wanted.",
-      "I remember how much work they put into this.",
-      "Give them a call",
-      "I ask how they found out and hear the whole story.",
-      "Offer to celebrate",
-      "We pick a day to meet before they start.",
-    ],
-    [
-      "A misunderstanding",
-      "I made a joke that upset a friend. They tell me privately after we get home.",
-      "I’m glad they told me. I want to make it right.",
-      "Apologise",
-      "“I’m sorry I said that. I can see why it hurt.”",
-      "Ask to talk",
-      "“I’m sorry. Can I call you? I’d like to understand.”",
-    ],
-    [
-      "A regular catch-up",
-      "We enjoy seeing each other but it takes weeks to agree on dates.",
-      "Maybe a regular plan would be easier.",
-      "Suggest a monthly lunch",
-      "We put the first Saturday of the month in our calendars.",
-      "Start a weekly walk",
-      "We pick a route near both of us and try it this week.",
-    ],
-  ],
-  "Inner peace": [
-    [
-      "Plans change",
-      "A train delay means I’ll be late. I’ve already told the person I’m meeting.",
-      "I’ve done what I can for now.",
-      "Listen to something",
-      "I put on a podcast while I wait.",
-      "Check the next update time",
-      "I set a reminder so I can stop refreshing the timetable.",
-    ],
-    [
-      "Too many notifications",
-      "My phone keeps buzzing while I’m trying to enjoy dinner. None of the messages is urgent.",
-      "I can reply later.",
-      "Mute the group chat",
-      "I finish eating before I check the conversation.",
-      "Put the phone away",
-      "I leave it charging and go back to dinner.",
-    ],
-    [
-      "An awkward email",
-      "An email sounds a bit abrupt. I’m tempted to reply immediately.",
-      "I’m not sure how they meant it.",
-      "Read it again later",
-      "After a break I can see the one question I need to answer.",
-      "Ask what they meant",
-      "I send a short question instead of guessing.",
-    ],
-  ],
-  "A creative life": [
-    [
-      "An idea on the go",
-      "I have an idea while I’m out. I won’t be able to work on it until tonight.",
-      "What do I need to remember?",
-      "Record a voice note",
-      "I describe the idea the way I’d explain it to a friend.",
-      "Make a quick sketch",
-      "I draw the part I’m most likely to forget.",
-    ],
-    [
-      "An invitation to share",
-      "A local group is inviting people to bring something they’ve made. I have two pieces I could show.",
-      "What do I want to talk about?",
-      "Bring a finished piece",
-      "I tell the group how I made it and answer questions.",
-      "Bring work in progress",
-      "I show them where I got stuck and ask what they’d try next.",
-    ],
-    [
-      "A project stalls",
-      "I’m halfway through a project and the original idea isn’t working.",
-      "Which part do I still like?",
-      "Keep the best part",
-      "I start a simpler version around the one part I love.",
-      "Try a different approach",
-      "I give myself a few minutes to try something completely different.",
-    ],
-  ],
-};
-for (const m of motifs) {
-  for (const row of followUps[m.goal]) {
-    m.scenes.push(
-      moment(
-        ...row,
-        "Think of a similar situation in your own day. Which option would you feel comfortable trying?",
-      ),
-    );
-  }
-}
-
-// Plain-language examples used when the app is offline or the owner allowance runs out.
 const tones = {
   Calm: [
     "I take my time. I can leave a little silence before I answer.",
@@ -884,34 +131,6 @@ const days = [
 ];
 const themeFor = (g) => motifs.find((m) => m.goal === g);
 const dayNumber = () => Math.floor(Date.parse(day()) / 86400000);
-function sceneFor(p) {
-  const n = dayNumber(),
-    goal = p.goals[n % p.goals.length],
-    m = themeFor(goal);
-  const index = Math.floor(n / p.goals.length),
-    scene = m?.scenes[index % m.scenes.length];
-  const part = scene
-    ? [
-        scene.scene,
-        scene.thought,
-        scene.choices[Math.floor(index / m.scenes.length) % 2].end,
-      ].join("\n\n")
-    : Object.hasOwn(extraMoments, goal)
-      ? extraMoments[goal]
-      : "I picture a day when “" +
-        goal +
-        "” is part of my life. Where am I? I take a moment to imagine the sounds around me and what I’m doing with my hands. What feels familiar now that I used to wish for?";
-  const close =
-    goal === "Charisma" && p.nature?.includes("Introverted")
-      ? "I like getting to know one person at a time. That’s when I feel most like myself."
-      : goal === "Financial freedom" && p.growth?.includes("Good with money")
-        ? qualities["Good with money"][1]
-        : "";
-  return {
-    title: scene?.title || goal,
-    body: [part, close].filter(Boolean).join("\n\n"),
-  };
-}
 const relief = [
   "It’s hard to get started when you’re already second-guessing yourself.",
   "It makes sense that money is on your mind. You can take one expense at a time.",
@@ -953,4 +172,280 @@ function localReset(p, topic, text) {
       resets[i]?.[2] ||
       "Read your words again. What’s one thing you know for sure, and what do you still need to find out?",
   };
+}
+
+// Each guided reading is a complete day. Match whole stories to the
+// profile, so the evening follows the morning even without a model.
+function guidedDay(p, offset = dayNumber()) {
+  const wants = (goal) => p.goals.includes(goal);
+  const quiet = p.nature?.includes("Introverted");
+  const partner = wants("A loving partner");
+  const money = wants("Financial freedom") || wants("Financial security");
+  const home = wants("A home I love");
+  const family = wants("A close family");
+  const business = wants("My own business");
+  const people = family ? "my family" : "my friends";
+  const skillGoal = p.goals.find((g) =>
+    /^(?:i want to )?learn (?:how )?to [a-z][a-z '-]{1,45}$/i.test(g),
+  );
+  const skill = skillGoal?.replace(/^(?:i want to )?learn (?:how )?to /i, "");
+  const stories = [];
+  function add(goals, title, morning, afternoon, evening) {
+    const score =
+      goals.filter(wants).length +
+      (skillGoal && goals.includes(skillGoal) ? 2 : 0);
+    if (score)
+      stories.push({ score, day: { title, morning, afternoon, evening } });
+  }
+  add(
+    ["A home I love", "Close friendships", "A close family", "Charisma"],
+    "Everyone’s coming over",
+    `I wake up and remember that tonight, for once, everyone can make it. I can hear ${partner ? "my partner opening the kitchen cupboards" : "the first buses going past outside"}. I lie there for a minute, working out how many chairs we’ll need.
+
+${home ? "I used to spend ages looking at pictures of long dining tables. Now I’ve got one of my own, and tonight we’ll be using every last inch of it." : "We’ve been trying to get the same group together for weeks. I can already picture who’ll end up sitting where."}`,
+    `I put some music on and start making dinner. ${partner ? "My partner comes up behind me, tastes the sauce and goes back for a second spoonful." : "I taste the sauce, decide it needs a little more time and go back to setting the table."} There’s a message from the first person who’s due to arrive. “Is it too early?”
+
+I tell them to come straight over. ${wants("Charisma") ? "When the others arrive, I introduce two friends who are both planning their first solo trip. By the time I come back with drinks, they’re comparing routes." : quiet ? "This is one of my favourite bits, getting a little time with somebody before the room gets loud." : "I love having someone to talk to while I finish cooking."}`,
+    `Halfway through dinner I get up for more water. From the kitchen I can see ${people} leaning over each other to look at something on a phone. I stand there for a second, listening to everyone laugh.
+
+By the time dessert comes round, someone’s suggested we do this every month. I’m the one who gets a date in the calendar before anyone leaves. Next time, apparently, all I have to do is open the door.`,
+  );
+  if (partner)
+    add(
+      ["A loving partner", "Financial freedom", "Travel", "Time freedom"],
+      "A weekend for two",
+      `My partner is still half asleep when I ask, “What if we leave on Friday instead?” We’ve been talking about spending a weekend by the sea. I want a whole extra day there, long enough to get bored of sitting on the beach.
+
+There’s a pause. Then a hand reaches past me for the phone. We’re looking at train times before either of us has got out of bed.`,
+      `Over lunch I find a little place with a balcony facing the water. I send the link and get a voice message back. “I know exactly which chair you’re going to sit in.” I look at the photo again. I do too.
+
+${money ? "We’ve already put money aside for weekends away. It feels good to choose the room we actually want and still have plenty left for dinner out." : "I make the booking. My partner takes care of the train tickets and sends me the time we’ll need to leave."}`,
+      `${home ? "The windows are open and I can hear the neighbours watering their plants." : "We’re sitting close together after dinner."} My partner asks what I’d like to do when we get there. We pick one place for lunch and leave the rest open.
+
+Before bed, I spot two towels set aside for the trip. That’s the bit that makes me smile. We’re both excited enough to start packing three days early.`,
+    );
+  add(
+    ["A loving partner", "Inner peace", "A slower pace", "A home I love"],
+    "An evening with nowhere to be",
+    `There’s rain tapping on the window when I wake up. ${partner ? "My partner asks if I still want to go out tonight. I tell them what I’d really love is a night in together, with a film and something good to eat." : "I’m looking forward to tonight. I’ve kept the whole evening free to watch a film I’ve been saving for a rainy day."}
+
+I stay warm under the covers for a few more minutes. The room is still dark enough that I can see the street lights reflected in the glass.`,
+    `By the time I head out for lunch, the rain has stopped. I pick up a few things for dinner and get a message asking if I’m free later. I smile at how quickly I know the answer.
+
+I suggest another day that works for me and put my phone away. ${partner ? "A little later a photo comes through from my partner. We’ve both bought the same dessert." : "I stop on the way home to pick up the soft blanket I dropped off to be cleaned. It’s still warm."}`,
+    `I settle into ${home ? "the deep sofa I picked out for this room" : "my favourite spot"} just as the rain starts again. ${partner ? "My partner puts both desserts on one plate. We spend ten minutes working out where we know the lead actor from and have to start the film again." : "I turn the lights down, pull the blanket up to my chin and let the opening music fill the room."}
+
+When the credits roll, I see there’s a second film. That’s next Friday sorted.`,
+  );
+  add(
+    ["Financial freedom", "Financial security", "Travel", "Time freedom"],
+    "An extra day away",
+    `Sunlight comes through a gap in the curtains. It takes me a second to remember where I am. Then I hear the shutters going up on the little shops downstairs.
+
+${money ? "I’m on a trip I paid for months ago, and I’ve got enough left in my travel budget to stay another day." : "Today is the day I deliberately left blank on the itinerary."} ${partner ? "My partner is already looking out of the window." : "I pull the curtains open."} The market is setting up in the square below. There’s a sign going up by the fountain advertising a concert tonight. I’m staying for it.`,
+    `I’ve spent most of the afternoon wandering around the market. One of the stallholders tells me there’s live music in the square tonight and points out the best place to sit. It’s right under the window of my room.
+
+I find a table in the shade and order a late lunch. ${partner ? "We sit there picking out which songs we’d love to hear tonight." : "For a while I just sit there watching the musicians unload their instruments."} I’m so glad I gave myself the extra time.`,
+    `The first few notes reach me upstairs while I’m getting changed. Down in the square the seats are filling up, but the spot under my window is still free.
+
+Halfway through a song I realise I know the words. ${partner ? "My partner hears me singing and joins in." : "The person beside me is singing too."} On the walk back I see a poster for tomorrow’s boat trip. I take a photo of the departure times. The late one sounds perfect.`,
+  );
+  add(
+    ["Financial freedom", "Financial security", "Self-trust", "A home I love"],
+    "The one I keep coming back to",
+    `I wake up thinking about the reading chair I tried out last weekend. There’s a space by the window where the light is just right in the late afternoon. I’ve measured it twice.
+
+${money ? "I check the amount I’ve saved for the house. I can get the chair I actually want, including delivery, and still have money left over." : "I’ve had a week to think about it and I’m still picturing myself sitting there."} I call the shop and ask if I can come by today.`,
+    `I bring a book with me this time. When the person in the shop asks if I need help, I tell them I’m giving the chair a proper test. Ten pages later I’m still comfortably curled up in it.
+
+I pick the colour I liked the first time. ${p.growth?.includes("Decisive") ? "I’m halfway to the counter before I remember I’d planned to ask three people what they thought." : "It’s a little bolder than anything else in the room and that’s exactly why I like it."}`,
+    `There’s a delivery date in my inbox by the time I get home. I move the little table over to the window and try the lamp on the other side.
+
+${partner ? "My partner wants to know if there’s going to be a waiting list for this chair. I tell them they can have Tuesdays." : "I set aside a stack of books I’ve been meaning to read."} On Saturday afternoon I know exactly where I’ll be.`,
+  );
+  add(
+    [
+      "A slim, healthy body",
+      "More energy",
+      "A personal style",
+      "Close friendships",
+      "Charisma",
+    ],
+    "I’m staying for the music",
+    `I wake up to a message from a friend asking what I’m wearing tonight. There’s an outdoor concert and we’ve both been looking forward to it for weeks.
+
+I pull out an outfit I love moving in and try it on while I play a few songs from the band. ${wants("A personal style") ? "The jacket is the part I like best. I roll up the sleeves just enough to show the lining." : "I’ve got enough room to dance, and the shoes are comfortable enough to walk all the way home."}`,
+    `I meet my friend a little early. We take the long way through the park, stopping to listen when we hear the sound check from the other side of the fence. I’m laughing because we’ve both started singing at exactly the same point.
+
+A couple nearby offer to take our picture. I put my arm around my friend. The photo comes out a bit blurry because we’re still moving, and I make it my lock screen.`,
+    `When the song from this morning comes on, I can feel the bass through the soles of my shoes. I know every word. By the last chorus, so does everyone around us.
+
+On the way out we see a poster for a dance class in the park on Sundays. My friend looks at me. I’ve already got my phone out to check the times. I’d love to do this again in daylight.`,
+  );
+  add(
+    ["My own business", "Work I enjoy", "Leadership", "Meaningful work"],
+    "A yes I’ve been waiting for",
+    `I wake up before my alarm. Today I get to show ${business ? "a new client" : "the people I work with"} an idea I’ve been working on for weeks. The part I’m most excited about took me a while to get right, and I keep imagining the moment they’ll see it.
+
+I look through the presentation over breakfast. I move my favourite part to the beginning. If it were me on the other side of the table, that’s what I’d want to see first.`,
+    `About ten minutes into the meeting someone asks if they can try it for themselves. I hand over my laptop. They work it out straight away, then turn to show the person next to them.
+
+${business ? "When they ask about the cost, I give them my price and explain what’s included. I stay quiet long enough to hear their answer." : "I tell them who helped me work out that part and ask what they’d want to try next."} By the end of the meeting we’ve agreed to go ahead.`,
+    `On the way home I call someone who knows how much I wanted this. They pick up and ask, “Well?” I manage to get as far as “They said yes” before we’re both talking at once.
+
+Later I look at the date we’ve picked to start. ${business ? "I’ve left the following Friday free. One of my favourite things about running this business is getting to decide that." : "Next week I’ll get to see what happens when someone uses my idea for real."}`,
+  );
+  add(
+    ["A creative life", "Creative recognition", "Self-trust"],
+    "The first copy",
+    `Before I’m even out of bed, I get a message saying my prints are ready. I’ve seen this design on a screen so many times that I could draw it with my eyes closed. Today I finally get to hold it.
+
+I leave the best spot on the wall empty. ${partner ? "My partner has already put a frame by the door so we can check the size." : "I tuck a tape measure into my bag so I can pick up a frame on the way back."}`,
+    `The printer slides the first copy across the counter. The colours look warmer on paper and I can feel the texture under my fingers. There’s a tiny detail in the corner that I nearly took out. It’s the first thing the printer mentions.
+
+${business ? "I check the rest of the order and send a picture to the first few people who bought one. I’m keeping this copy for myself." : "I take a picture to send to a friend who asked to see it as soon as it was ready."}`,
+    `I’m standing on the other side of the room looking at my work on the wall. I keep finding reasons to walk past it. ${partner ? "My partner catches me doing it again and starts laughing." : "A friend calls to ask where they can get a copy."}
+
+Before bed I sketch out an idea for a second print to go beside it. I can see the two of them together already. I leave the sketchbook open so I can pick it up again tomorrow.`,
+  );
+  add(
+    ["Giving back", "Meaningful work", "Leadership", "A new city"],
+    "Opening the doors",
+    `The first thing I see when I wake up is the bag of books by the door. Today is the first neighbourhood book swap I’ve helped organise. I’m particularly curious to see who ends up with my favourite.
+
+Over breakfast I write a little note on a slip of paper about why I love it and tuck it inside the cover. I wonder if anyone else has thought to do that.`,
+    `When I get there, a few people are already setting out tables. Someone asks where the books in other languages should go. We put them right by the entrance, and within half an hour there’s a group standing there trading recommendations.
+
+${family ? "Someone from my family turns up with a whole suitcase of books." : "A neighbour spots my note and asks if we’ve got any spare paper."} Before long there are handwritten notes peeking out of books all over the room.`,
+    `As we’re packing up, I spot my favourite book tucked under someone’s arm. They tell me the note was what made them pick it up. I tell them I wrote it. We stay talking while everyone else folds the tables.
+
+We’ve agreed to meet here again next month. I’m going home with a book they chose for me and a very good reason to finish it before then.`,
+  );
+  add(
+    ["Self-trust", "A new skill", skillGoal, "Time freedom"],
+    "The afternoon I keep for myself",
+    `I wake up and remember what day it is. Once a week I keep a few hours for ${skill ? "learning to " + skill : "a class I picked out purely because it looked fun"}. It’s become the part of the week I’d find hardest to give up.
+
+I check what I need to take with me and put it by the door. ${quiet ? "I like going by myself. I get the whole journey there to let my mind wander." : "There’s a message in the class chat already. Someone’s asking who wants to stay for a drink afterwards."}`,
+    `A few minutes into class I get to the bit that usually takes all my concentration. This time I’m already past it before I realise. I try it again to make sure. It works.
+
+I catch the teacher’s eye and I can tell they saw it too. When they ask if I’d like to try the next part, I say yes. I’ve still got most of the afternoon to play around with it.`,
+    `On my way home I call a friend to tell them what finally clicked. I’m so excited that I have to back up and explain what I was trying to do in the first place.
+
+After dinner I get a message with the dates for the next group of classes. I pick the same afternoon again. I love seeing that little stretch of time in my calendar, knowing I get to keep it.`,
+  );
+  add(
+    [
+      "A new city",
+      "Travel",
+      "A slower pace",
+      "Inner peace",
+      "Time freedom",
+      "Giving back",
+    ],
+    "A place I’ll come back to",
+    `I wake to the sound of a street being swept outside. There’s a path along the water I’ve been meaning to follow all the way to the end. This morning I can take as long as I like.
+
+I pack a book and leave early enough to see the shops opening. ${wants("A new city") ? "It’s starting to feel like my neighbourhood. I’m already on waving terms with the person at the corner shop." : "At the corner I pick up something warm to eat on the way."}`,
+    `At the end of the path there’s a little public garden. A few people are putting up a sign for an evening walk and one of them offers to show me around. I rub a leaf between my fingers and the smell of lemon stays on my hands.
+
+They tell me the flowers along the back wall only open after sunset. I find a comfortable spot with my book and decide to stay.`,
+    `By the time I join the walk, the first few white flowers are open. The whole path smells different. Someone points out a moth hovering beside a flower and we all go quiet to watch.
+
+On my way out I see that the garden takes volunteers on weekends. ${wants("Giving back") ? "I put my name down for Saturday. I’d like to be the person who gets to show someone else around." : "I take a picture of the opening hours. Next time I’m bringing someone with me."}`,
+  );
+  add(
+    ["A new skill", "Charisma", "A loving partner"],
+    "A seat at the table",
+    `I wake up to a reminder for tonight’s cooking class. ${partner ? "My partner has already sent me a picture of the menu with a circle around the dish we both want to learn." : "I’m going to learn how to make the dish I always order when I’m out with friends."}
+
+${money ? "I’ve started setting money aside for little things like this. It felt good to book as soon as I saw the date." : "I sit at the kitchen table looking through the ingredients. I’m curious about one in particular. I’ve never used it at home."}`,
+    `I finish up early enough to walk there. The windows are open when I arrive and I can smell garlic hitting hot oil. ${partner ? "My partner waves me over to two spots near the front." : "I ask the person next to me what brought them here. It turns out we’ve both been trying to get the same sauce right."}
+
+When the teacher asks for a volunteer to taste it, my hand goes straight up. There’s a sharpness at the end that I love. Now I know what’s been missing.`,
+    `We all sit down to eat what we’ve made. ${partner ? "My partner is already working out who we should invite over to try it." : "Someone asks for a little more of the sauce I made. I pass the bowl down the table and take a picture of the recipe before I forget."}
+
+Back home I put the ingredients on my shopping list. I know exactly what I’m making on Sunday, and this time I’m making enough for everyone to take some home.`,
+  );
+  if (business)
+    add(
+      [
+        "My own business",
+        "Financial freedom",
+        "Financial security",
+        "Time freedom",
+        "Work I enjoy",
+      ],
+      "Fridays are mine again",
+      `I open my eyes a little before the alarm and remember it’s Thursday. These days I finish work for the week at four on Thursdays. I’ve got one call left, with a customer who wants to work with me again.
+
+${partner ? "Over breakfast my partner asks if we’re still on for dinner by the water. I’m already looking up the menu." : "A friend has booked us a table by the water tonight. I’ve been looking forward to sitting outside and catching up properly."} I like knowing I can stay out as late as I want.`,
+      `The call goes well. We agree on a date next month and I send over the details while they’re fresh in my mind. Then I do the bit I secretly love. I pay myself.
+
+There’s enough coming in to cover the business expenses, put some money away and pay me the salary I wanted when I decided to do this. I close the laptop at ten to four. I’ve even got time to walk to dinner.`,
+      `We get a table right by the edge of the water. Someone’s learning to paddleboard and we’re both quietly rooting for them. When they finally stand up we clap and they give us a little wave.
+
+We’re still there when the lights come on along the shore. ${partner ? "My partner leans over and asks, “What time do you want to get up tomorrow?”" : "My friend asks what I’ve got planned for tomorrow."} I’m thinking about a swim and a very late breakfast. I might make that my Friday thing.`,
+    );
+  add(
+    ["A slim, healthy body", "More energy", "Time freedom"],
+    "A swim before sunset",
+    `The first thing I do when I wake up is check the weather. Clear all day. I reach for my phone and ${partner ? "ask my partner if we can meet at the pool before dinner" : "text a friend to see if they’re up for a swim after four"}. The outdoor pool stays open late tonight and you can see the sun go down from the far end.
+
+I put my favourite swimsuit and a big towel in my bag. I’m already thinking about that first minute in the water.`,
+    `I get there early enough to have a lane to myself. The water feels cold on my shoulders for about ten seconds. By the time I turn at the wall I’ve settled into a rhythm I can keep up for ages.
+
+${partner ? "My partner" : "My friend"} arrives and asks how far I’ve gone. I honestly have no idea. I’ve been watching the ripples of light move along the bottom. We do a few lengths together and stop at the far end to catch up.`,
+    `The sky is turning pink. We float on our backs until the lights come on under the water. I feel pleasantly tired and hungry enough to know exactly what I want for dinner.
+
+There’s a place a short walk away that makes fresh noodles. We sit outside with our hair still wet and order a couple of things to share. Before we leave, we check which other evenings the pool is open late. Thursday works for both of us.`,
+  );
+  // A personal goal outside the preset list gets its own guided reflection.
+  if (!stories.length) {
+    const wish = p.goals[0];
+    return {
+      title: "A day I used to imagine",
+      morning: `I wake up with a little time before I need to get going. I find an old note on my phone. All it says is “${wish}”. I remember how much I wanted that. Now it’s part of my life.
+
+I lie here for a few minutes thinking about the ordinary things I get to do today that once felt a long way off.`,
+      afternoon: `I’ve kept this part of the day free for myself. As I settle in, a friend calls to ask how things are going. I tell them about the change I’ve noticed most in the way I spend my time.
+
+${qualities[p.growth?.[0]]?.[0] || "I can hear how excited I sound when I talk about it."} We end up making plans for the weekend so I can tell them the rest in person.`,
+      evening: `I find that note again as I’m getting ready for bed. I leave the original words there and add today’s date. Underneath, I write down the part of today I’d like to remember.
+
+I’m already thinking about the weekend. There’s something lovely about getting to tell someone who cares about me what it feels like to be here.`,
+    };
+  }
+  stories.sort((a, b) => b.score - a.score);
+  const strongest = stories[0].score;
+  const best = stories.filter((s) => s.score === strongest);
+  return best[offset % best.length].day;
+}
+
+function nextPortrait(draft, prior, attempt) {
+  const p = { ...draft };
+  const base = profileWords(p);
+  // A different moment from the same life, without another network request.
+  const story = guidedDay(p, attempt);
+  const chosen = p.growth?.[(attempt - 2) % (p.growth.length || 1)];
+  const habit = qualities[chosen]?.[0] || familiar[p.nature?.[0]];
+  const options = [
+    {
+      ...base,
+      bio: [story.morning, habit].filter(Boolean).join("\n\n"),
+      ordinary: p.ordinaryAnswer || story.afternoon,
+    },
+    {
+      ...base,
+      bio: [base.ordinary, habit || base.friction].join("\n\n"),
+      ordinary: p.ordinaryAnswer || story.morning,
+    },
+    base,
+  ];
+  const start = (attempt - 2) % options.length;
+  return (
+    [...options.slice(start), ...options.slice(0, start)].find(
+      (x) => x.bio !== prior.bio,
+    ) || base
+  );
 }

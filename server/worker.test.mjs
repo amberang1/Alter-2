@@ -72,7 +72,12 @@ test("model and prompt are server-controlled. Only counters persist. Network and
       friction: "Stay calm",
       release: "I take my time.",
     },
-    { title: "Morning", body: "word ".repeat(135) },
+    {
+      title: "The day of the show",
+      morning: "Morning plans. ".repeat(42),
+      afternoon: "My afternoon. ".repeat(45),
+      evening: "My evening. ".repeat(55),
+    },
     { ease: "Okay", thought: "Breathe", step: "Pause" },
   ];
   let calls = 0;
@@ -89,6 +94,13 @@ test("model and prompt are server-controlled. Only counters persist. Network and
       assert.deepEqual(d.growth, ["Witty"]);
       assert.equal(d.details, "I like quiet dinners.");
       assert.ok(!Object.hasOwn(d, "name"));
+    }
+    if (calls === 1) {
+      const d = JSON.parse(payload.messages[1].content);
+      assert.equal(d.profile.ordinary, profile.ordinary);
+      assert.equal(d.profile.bio, profile.bio);
+      assert.ok(!("focus" in d));
+      assert.match(payload.messages[0].content, /morning, afternoon, evening/);
     }
     const content = JSON.stringify(sample[calls++ % 3]);
     return Response.json({ choices: [{ message: { content } }] });
@@ -134,4 +146,25 @@ test("bad responses are never returned as raw upstream errors", async (t) => {
   const r = await post(env, "build", profile);
   assert.equal(r.status, 502);
   assert.deepEqual(await r.json(), { reason: "account" });
+});
+
+test("embody rejects partial, repeated and obsolete scenes", async (t) => {
+  const { env } = environment();
+  const sample = {
+    title: "Tomorrow",
+    morning: "First. ".repeat(80),
+    afternoon: "Second. ".repeat(80),
+  };
+  const bad = [
+    { title: "A scene", body: "Legacy. ".repeat(145) },
+    { ...sample, evening: "Too short." },
+    { ...sample, evening: sample.morning },
+  ];
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      choices: [{ message: { content: JSON.stringify(bad.shift()) } }],
+    }),
+  );
+  for (let i = 0; i < 3; i++)
+    assert.equal((await post(env, "embody", { profile })).status, 502);
 });

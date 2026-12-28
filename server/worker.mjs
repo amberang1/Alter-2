@@ -1,4 +1,4 @@
-import { tasks, systemFor } from "../writing.mjs";
+import { tasks, systemFor, validDay } from "../writing.mjs";
 const routes = {
   openrouter: [
     "https://openrouter.ai/api/v1/chat/completions",
@@ -79,9 +79,7 @@ function validate({ kind, data }) {
   if (kind === "build") return { kind, input: profile };
   const extra = pick(
     data,
-    kind === "embody"
-      ? { focus: 120, lastTitle: 160 }
-      : { topic: 100, text: 600 },
+    kind === "embody" ? { lastTitle: 160 } : { topic: 100, text: 600 },
   );
   if (kind === "reset" && !extra.topic && !extra.text) throw Error();
   return { kind, input: { profile, ...extra } };
@@ -156,11 +154,7 @@ async function generate(env, kind, input) {
     Object.fromEntries(keys.map((k) => [k, k === "title" ? 160 : 2000])),
   );
   if (keys.some((k) => !out[k])) throw Error();
-  if (
-    kind === "embody" &&
-    (out.body.split(/\s+/).length < 105 || out.body.split(/\s+/).length > 195)
-  )
-    throw Error();
+  if (kind === "embody" && !validDay(out)) throw Error();
   return out;
 }
 // A single durable object reserves each call before it leaves the app, including failed attempts.

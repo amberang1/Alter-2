@@ -2,8 +2,8 @@
 
 Four everyday features, free to use.
 
-- **Identity** starts with dreams. Choose up to three traits to keep and three to develop, or describe yourself in your own words. Edit your first-person description, an ordinary day, a belief and an old habit to let go of.
-- **Embody this identity** starts with a skippable 12-second visual ritual. Read the scene or listen with a browser voice. The app reuses the local day's scene until the identity changes.
+- **Identity** starts with dreams. Choose up to three traits to keep and three to develop, or describe yourself in your own words. Regenerate from the first preview and switch between the latest two drafts. Edit any section before saving. Only the accepted identity is kept after a reload.
+- **Embody this identity** starts with a skippable 12-second visual ritual. Read or listen to one connected day told in three parts, Morning, Afternoon and Evening. All parts are generated together from the saved identity. Reopening a completed day reuses it until the local date or identity changes. Guided mode uses prewritten days matched to selected goals.
 - **Pull Me Back** uses a trigger or a sentence. Guided mode matches common themes locally. AI mode can use the specific situation.
 - **Receipts** keeps real moments on this device. No streaks or billing.
 

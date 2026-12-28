@@ -45,6 +45,12 @@ with sync_playwright() as pw:
     shot('answers')
     click('build')
     shot('guidedPortrait')
+    before=p.locator('.copy').first.inner_text()
+    click('regenerate')
+    assert before!=p.locator('.copy').first.inner_text()
+    shot('secondPortrait')
+    click('swap')
+    assert before==p.locator('.copy').first.inner_text()
     click('line:ordinary')
     p.fill('#line','I go swimming before work.')
     click('saveLine')
@@ -56,12 +62,28 @@ with sync_playwright() as pw:
     shot('ritual')
     click('skip')
     shot('embody')
-    body=p.inner_text('.prose')
+    assert p.locator('.chapter h2').all_text_contents()==['Morning','Afternoon','Evening']
+    body=p.locator('.chapter .prose').all_inner_texts()
+    assert len(set(body))==3 and all(len(part.split())>35 for part in body)
+    assert 'learning to dance' in body[0]
+    p.evaluate('''() => {
+      window.spoken=[];
+      speechSynthesis.speak = u => {spoken.push(u.text); queueMicrotask(() => u.onend())};
+    }''')
+    click('listen')
+    spoken=p.evaluate("spoken.join(' ')")
+    assert spoken.index('Morning.') < spoken.index('Afternoon.') < spoken.index('Evening.')
+    assert spoken.endswith(body[-1].splitlines()[-1])
+    assert p.evaluate('''() => [...motifs.map(m => m.goal), ...Object.keys(extraDreams)].every(goal =>
+      [0,1,2].every(i => {
+        const story=guidedDay({goals:[goal]},i);
+        return story.title !== 'A day I used to imagine' && periods.every(([k])=>story[k].split(/ +/).length>35);
+      }))''')
     click('home')
     p.reload()
     click('step')
     click('skip')
-    assert p.inner_text('.prose')==body
+    assert p.locator('.chapter .prose').all_inner_texts()==body
     click('reset')
     click('topic:0')
     p.fill('#situation','personal situation')
@@ -112,7 +134,7 @@ with sync_playwright() as pw:
         if len(calls)>3:
             return route.fulfill(status=429,json={})
         route.fulfill(json={'build':{'bio':'My bio','ordinary':'A walk','friction':'A pause','release':'No rush'},
-           'embody':{'title':'Today','body':'A new morning'},
+           'embody':{'title':'Today','morning':'My first part. '*24,'afternoon':'My second part. '*24,'evening':'My third part. '*24},
            'reset':{'ease':'Okay','thought':'My perspective','step':'Slow down'}}[data['kind']])
     p.route('**/api/*',mock)
     p.goto(url)
@@ -127,6 +149,9 @@ with sync_playwright() as pw:
     assert len(calls)==3 and 'Private journal text' not in str(calls)
     assert calls[-1]['data']['profile']['friction']=='A pause'
     assert calls[1]['data']['profile']['nature']==['Introverted']
+    assert calls[1]['data']['profile']['bio']=='My bio'
+    assert calls[1]['data']['profile']['ordinary']=='A walk'
+    assert 'focus' not in calls[1]['data']
     assert calls[1]['data']['profile']['growth']==['Quietly confident']
     click('home')
     shot('desktop')
@@ -143,8 +168,8 @@ with sync_playwright() as pw:
     p.add_init_script("""window.LanguageModel={availability:async()=> 'available',
         create:async opts=>({prompt:async (text,options)=>{
             window.record=JSON.parse(text);
-            return JSON.stringify(options.responseConstraint.required.includes('body')?
-              {title:'Dinner',body:'My evening scene'}:
+            return JSON.stringify(options.responseConstraint.required.includes('evening')?
+              {title:'Dinner',morning:'I wake up early. '.repeat(18),afternoon:'I meet my friends. '.repeat(18),evening:'My evening scene. '.repeat(23)}:
               {bio:'On device result',ordinary:'My day',friction:'I am okay',release:'It can wait'});
             },destroy(){}})}""")
     p.clock.install()
@@ -159,7 +184,7 @@ with sync_playwright() as pw:
     p.clock.fast_forward(7200)
     assert 'Look up' in p.inner_text('#cue')
     p.clock.fast_forward(5000)
-    p.get_by_text('My evening scene',exact=True).wait_for()
+    p.get_by_text('My evening scene.',exact=False).wait_for()
     assert not errors,errors
     print('simulated on-device model, personalised cues and timed transition passed')
 
@@ -196,3 +221,33 @@ with sync_playwright() as pw:
     p.get_by_text('A different version',exact=True).wait_for()
     assert not errors,errors
     print('identity transfer, failed generation, AI retry, preview and save passed')
+
+    # A previous short vignette must never be reused as a day.
+    p.evaluate('''() => { const x=JSON.parse(localStorage.getItem('alter-future-1'));
+      x.scene={date:day(),title:"Old vignette",body:"Obsolete",ai:true};
+      localStorage.setItem('alter-future-1',JSON.stringify(x)) }''')
+    p.reload()
+    click('step')
+    click('skip')
+    p.locator('.chapter.evening').wait_for()
+    assert 'Obsolete' not in p.inner_text('main')
+    assert 'guided version' in p.inner_text('main')
+    click('home')
+    click('identity')
+    click('edit')
+    click('details')
+    click('build')
+    p.locator('[data-do=regenerate]').wait_for()
+    click('line:bio')
+    p.fill('#line','My own first version')
+    click('saveLine')
+    click('regenerate')
+    p.get_by_text('A different version',exact=True).wait_for()
+    assert requests[-1]['data']['previous']=='My own first version'
+    assert requests[-1]['data']['nature']==['Introverted']
+    click('swap')
+    assert p.locator('.copy').first.inner_text()=='My own first version'
+    click('accept')
+    assert 'My own first version' in p.evaluate('JSON.stringify(localStorage)')
+    assert not errors,errors
+    print('old-day invalidation, guided fallback and AI draft comparison passed')

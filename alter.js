@@ -27,7 +27,10 @@ function persist() {
     $("#warning").hidden = false;
   }
 }
-let draft, preview, noticeTimer, voice, request, tab;
+let draft, preview, alternate, noticeTimer, voice, request, tab;
+let version = 0,
+  otherVersion = 0,
+  latestVersion = 0;
 const esc = (v) =>
   String(v ?? "")
     .replaceAll("&", "&amp;")
@@ -42,6 +45,11 @@ const nice = (d) =>
     year: "numeric",
   });
 const paths = {
+  refresh:
+    "M20 11a8 8 0 0 0-14-4L3 10m0-6v6h6m-5 3a8 8 0 0 0 14 4l3-3m0 6v-6h-6",
+  morning:
+    "M2 20h20M4 16h16m-13 0a5 5 0 0 1 10 0M12 2v6M9 5l3-3 3 3M3 9l2 2m14 0 2-2",
+  evening: "M21 13A9 9 0 1 1 11 3 8 8 0 0 0 21 13Z",
   home: "M3 11 12 3 21 11V21H15V14H9V21H3Z",
   explore: "M12 2a10 10 0 1 0 .01 0 M16 8l-2 6-6 2 2-6Z",
   identity: "M12 3a4 4 0 1 0 .01 0 M4 21v-2a8 6 0 0 1 16 0v2",
@@ -155,23 +163,40 @@ function speak() {
     b.textContent = "▷ Listen";
     return;
   }
-  const u = new SpeechSynthesisUtterance(
-    [...main.querySelectorAll(".prose,.quote")]
-      .map((p) => p.textContent)
-      .join(". "),
-  );
-  u.lang = "en-GB";
-  u.rate = 0.9;
-  voice = u;
-  u.onend = u.onerror = (e) => {
-    if (voice === u) {
+  const parts = [...main.querySelectorAll(".chapter h2,.prose,.quote")]
+    .flatMap((el) =>
+      (el.textContent + (el.tagName === "H2" ? "." : "")).split(
+        /\n+|(?<=[.!?])\s+/,
+      ),
+    )
+    .filter(Boolean);
+  function next() {
+    if (!parts.length) {
       voice = null;
       b.textContent = "▷ Listen";
-      if (e.type === "error") notify("Voice unavailable on this device.");
+      return;
     }
-  };
+    let chunk = parts.shift();
+    while (parts.length && chunk.length + parts[0].length < 210)
+      chunk += " " + parts.shift();
+    const u = new SpeechSynthesisUtterance(chunk);
+    u.lang = "en-GB";
+    u.rate = 0.92;
+    voice = u;
+    u.onend = () => {
+      if (voice === u) next();
+    };
+    u.onerror = () => {
+      if (voice === u) {
+        voice = null;
+        b.textContent = "▷ Listen";
+        notify("Voice unavailable on this device.");
+      }
+    };
+    speechSynthesis.speak(u);
+  }
   b.textContent = "■ Stop";
-  speechSynthesis.speak(u);
+  next();
 }
 
 function upgrade() {
@@ -188,6 +213,7 @@ function upgrade() {
   persist();
 }
 function startEdit(openBuilder = true) {
+  preview = alternate = null;
   const p = state.profile;
   draft = {
     name: p?.name || "",
@@ -321,7 +347,9 @@ function details() {
     if ($("#" + k)) $("#" + k).oninput = (e) => (draft[k] = e.target.value);
   $("#nickname").oninput = (e) => (draft.name = e.target.value.trim());
 }
-function build() {
+function build(regenerating = false) {
+  const prior = regenerating ? preview : null;
+  const attempt = prior ? latestVersion + 1 : 1;
   const {
     goals,
     nature,
@@ -339,15 +367,28 @@ function build() {
       details: notes,
       ordinaryAnswer,
       frictionAnswer,
-      previous: draft.previous,
+      previous: prior ? prior.bio.slice(0, 2000) : draft.previous,
     },
-    () => profileWords(draft),
+    () => (prior ? nextPortrait(draft, prior, attempt) : profileWords(draft)),
     (r) => {
+      if (prior && prior.bio.trim() === r.bio.trim()) {
+        identity(true);
+        notify("That version sounded the same. Your draft is still here.");
+        return;
+      }
+      alternate = prior;
+      otherVersion = version;
+      latestVersion = version = attempt;
       preview = { ...draft, ...r, version: 4 };
       delete preview.previous;
       identity(true);
     },
-    draft.previous && state.profile ? () => identity() : details,
+    prior
+      ? () => identity(true)
+      : draft.previous && state.profile
+        ? () => identity()
+        : details,
+    prior ? "regenerate" : "build",
   );
 }
 const fieldLabels = {
@@ -370,11 +411,19 @@ function identity(review = false) {
       review ? "Identity preview" : "My identity",
       p.name ? "Meet " + p.name + "." : "This is me.",
     ) +
-      small(
-        p.ai
-          ? (p.source || "AI") + (review ? " draft" : "")
-          : "Guided · Made from saved examples",
-      ) +
+      (review
+        ? '<div class="row previewBar">' +
+          small(
+            "Version " + version + " · " + (p.ai ? p.source || "AI" : "Guided"),
+          ) +
+          btn(icon("refresh") + "Regenerate", "regenerate", "chip regen") +
+          "</div>" +
+          (alternate
+            ? btn("View version " + otherVersion, "swap", "text swap")
+            : "")
+        : small(
+            p.ai ? p.source || "AI" : "Guided · Made from saved examples",
+          )) +
       (!review && !p.ai && online()
         ? btn("Rewrite with AI", "rewrite", "primary") +
           small(
@@ -409,9 +458,8 @@ function identity(review = false) {
       (review
         ? btn("Keep this identity", "accept", "primary") +
           (online()
-            ? btn(p.ai ? "Write another version" : "Rewrite with AI", "build") +
-              disclosure("build")
-            : "") +
+            ? disclosure("build")
+            : small("Guided drafts use saved examples.")) +
           btn("Change my answers", "details", "text") +
           (state.profile
             ? btn("Keep my current identity", "identity", "text")
@@ -453,10 +501,25 @@ function editLine(k) {
     identity(review);
   };
 }
+const periods = [
+  ["morning", "Morning", "morning"],
+  ["afternoon", "Afternoon", "sun"],
+  ["evening", "Evening", "evening"],
+];
+function hasDay(date) {
+  const saved = state.scene;
+  return (
+    saved?.date === date &&
+    periods.every(
+      ([key]) => typeof saved[key] === "string" && saved[key].trim(),
+    ) &&
+    (saved.ai || !online() || saved.useGuided)
+  );
+}
 function home() {
   if (!state.profile) return startEdit();
   const p = state.profile,
-    done = state.scene?.date === day() && (state.scene.ai || !online());
+    done = hasDay(day());
   const hr = new Date().getHours(),
     greet = hr < 12 ? "morning" : hr < 18 ? "afternoon" : "evening";
   const date = new Date().toLocaleDateString("en-GB", {
@@ -473,8 +536,8 @@ function home() {
     ".</h1>" +
     "<p>" +
     (done
-      ? "Return to today’s scene whenever you like."
-      : "Take a minute to feel like your future self.") +
+      ? "Spend another moment in the day you imagined."
+      : "Picture a day in your future life, from morning to evening.") +
     "</p>" +
     btn(
       icon("sun") + "Embody this identity" + icon("arrow"),
@@ -523,8 +586,7 @@ function endRitual() {
 function step() {
   const p = state.profile,
     date = day();
-  const focus = p.goals[dayNumber() % p.goals.length];
-  const hasScene = state.scene?.date === date && (state.scene.ai || !online());
+  const hasScene = hasDay(date);
   const word =
     (p.growth?.length ? p.growth[dayNumber() % p.growth.length] : null) ||
     p.nature?.[0] ||
@@ -540,7 +602,7 @@ function step() {
       esc(word) +
       '</p><h2 id="cue">Let your shoulders drop.</h2></div>' +
       '<div class="timeTrack" aria-hidden="true"><i></i></div>' +
-      btn("Skip to the scene", "skip", "text") +
+      btn("Skip to my day", "skip", "text") +
       "</section>",
     "setup",
     "read",
@@ -576,11 +638,14 @@ function step() {
   if (!hasScene)
     write(
       "embody",
-      { profile: cleanProfile(p), focus, lastTitle: state.scene?.title || "" },
-      () => sceneFor(p),
+      {
+        profile: cleanProfile(p),
+        lastTitle: state.scene?.title?.slice(0, 160) || "",
+      },
+      () => guidedDay(p),
       (r) => {
         if (ritual !== flow) return;
-        state.scene = { ...r, date };
+        state.scene = { ...r, date, useGuided: !!r.unavailable };
         persist();
         flow.ready = true;
         if (flow.done) reading();
@@ -593,25 +658,48 @@ function skipRitual() {
   ritual.done = true;
   for (const id of ritual.timers) clearTimeout(id);
   if (ritual.ready) return reading();
-  $("#cue").textContent = "Your scene is almost ready…";
+  $("#cue").textContent = "Writing your day…";
   $("[data-do=skip]").hidden = true;
 }
 function reading() {
   const m = state.scene;
+  const count = periods.reduce((n, [key]) => n + m[key].split(/\s+/).length, 0);
   show(
     '<div class="row">' +
       btn("← Back", "home", "text") +
       listen() +
       "</div>" +
-      '<div class="banner"></div>' +
-      kicker("Embody · " + (m.ai ? m.source || "AI" : "Guided")) +
-      "<h1>" +
+      '<div class="banner dayBanner"></div>' +
+      kicker(
+        "A day in my life · " +
+          Math.max(1, Math.ceil(count / 180)) +
+          " min read",
+      ) +
+      '<h1 class="dayTitle">' +
       esc(m.title) +
       "</h1>" +
-      prose(m.body) +
+      (m.unavailable
+        ? small(
+            "AI couldn’t finish your day. This guided version uses saved examples.",
+          ) + (online() ? btn("Try AI again", "retryDay", "text") : "")
+        : "") +
+      periods
+        .map(
+          ([key, name, symbol]) =>
+            '<section class="chapter ' +
+            key +
+            '"><h2>' +
+            icon(symbol) +
+            name +
+            "</h2>" +
+            prose(m[key]) +
+            "</section>",
+        )
+        .join("") +
+      small(m.ai ? m.source || "AI" : "Guided · Made from saved examples") +
       btn("Take this with me", "home", "primary"),
     "home",
-    "read",
+    "read dayPage",
   );
 }
 let resetDraft;
@@ -776,7 +864,7 @@ function settings() {
           '"></label>'
         : "") +
       small(
-        "Your identity, today’s scene and receipts are saved on this device. Clearing browser data removes them. Audio uses your browser’s available voices.",
+        "Your identity, your imagined day and receipts are saved on this device. Clearing browser data removes them. Audio uses your browser’s available voices.",
       ) +
       (state.profile ? btn("Export identity", "exportIdentity") : "") +
       btn("Import identity", "importIdentity") +
@@ -892,6 +980,14 @@ document.addEventListener("click", (e) => {
       draft.previous = state.profile.bio.slice(0, 2000);
       build();
       break;
+    case "regenerate":
+      build(true);
+      break;
+    case "swap":
+      [preview, alternate] = [alternate, preview];
+      [version, otherVersion] = [otherVersion, version];
+      identity(true);
+      break;
     case "build":
       build();
       break;
@@ -900,9 +996,15 @@ document.addEventListener("click", (e) => {
       break;
     case "accept":
       state.profile = preview;
+      alternate = preview = null;
       state.scene = null;
       persist();
       home();
+      break;
+    case "retryDay":
+      state.scene.useGuided = false;
+      step();
+      skipRitual();
       break;
     case "step":
       step();
@@ -966,6 +1068,8 @@ document.addEventListener("click", (e) => {
           if (!dialog.open || !input.isConnected) return;
           closeSettings();
           preview = imported;
+          alternate = null;
+          version = latestVersion = 1;
           draft = {
             ...imported,
             goals: [...imported.goals],
@@ -997,7 +1101,7 @@ document.addEventListener("click", (e) => {
         )
       ) {
         state = empty();
-        preview = draft = resetDraft = null;
+        alternate = preview = draft = resetDraft = null;
         persist();
         dialog.close();
         home();
@@ -1021,6 +1125,8 @@ ready.then(() => {
     button.nextElementSibling.outerHTML = disclosure("build");
   } else if ($("#situation")) reset(true);
   else if (tab === "identity" && !dialog.open) identity();
+  else if (tab === "setup" && $('[data-do="accept"]') && !dialog.open)
+    identity(true);
 });
 if ("serviceWorker" in navigator)
   navigator.serviceWorker.register("./sw.js").catch(() => {});

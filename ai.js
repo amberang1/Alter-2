@@ -70,7 +70,7 @@ function disclosure(kind) {
   );
 }
 async function generate(kind, data, signal) {
-  const { tasks, systemFor } = await import("./writing.mjs");
+  const { tasks, systemFor, validDay } = await import("./writing.mjs");
   const { keys } = tasks[kind];
   let out;
   if (onDevice) {
@@ -111,6 +111,7 @@ async function generate(kind, data, signal) {
     out = await res.json();
   }
   if (
+    (kind === "embody" && !validDay(out)) ||
     !keys.every(
       (k) =>
         typeof out?.[k] === "string" && out[k].trim() && out[k].length <= 2000,
@@ -123,7 +124,7 @@ async function generate(kind, data, signal) {
     source: onDevice ? "On-device AI" : "AI · " + serviceName,
   };
 }
-async function write(kind, data, local, finish, cancel) {
+async function write(kind, data, local, finish, cancel, retryAction = "build") {
   if (!online()) return finish({ ...local(), ai: false });
   const controller = new AbortController();
   request = { controller, cancel };
@@ -141,9 +142,9 @@ async function write(kind, data, local, finish, cancel) {
   } catch (e) {
     if (kind === "build" && request?.controller === controller) {
       request = null;
-      return showBuildFailure(e.message, local, finish, cancel);
+      return showBuildFailure(e.message, local, finish, cancel, retryAction);
     }
-    result = { ...local(), ai: false };
+    result = { ...local(), ai: false, unavailable: true };
     warning =
       e.message === "429"
         ? "Today’s AI allowance is used up. Showing a guided version."
@@ -157,7 +158,7 @@ async function write(kind, data, local, finish, cancel) {
   if (warning) notify(warning);
 }
 
-function showBuildFailure(reason, local, finish, cancel) {
+function showBuildFailure(reason, local, finish, cancel, retryAction) {
   const message =
     reason === "account"
       ? "The AI service couldn’t authorise this request."
@@ -172,7 +173,7 @@ function showBuildFailure(reason, local, finish, cancel) {
       message,
       "Your answers are still here. You can try again or use a guided draft made from saved examples.",
     ) +
-      btn("Try again", "build", "primary") +
+      btn("Try again", retryAction, "primary") +
       btn("Use a guided draft", "guided") +
       btn("Go back", "returnDraft", "text"),
   );
