@@ -203,6 +203,27 @@ const pairings = {
       "I like doing my research. Once I know enough to make a choice, I close the tabs and decide.",
   },
 };
+function ordinaryMoment(goals) {
+  const has = (...items) => items.every((goal) => goals.includes(goal));
+  if (has("A home I love", "Charisma"))
+    return "I’m setting out plates for dinner when the doorbell rings. A friend has brought someone I haven’t met. I ask them to keep me company in the kitchen while I finish up.";
+  if (has("A home I love", "A loving partner"))
+    return "I hear the key turn in the door. My partner comes in, gives me a kiss and asks what I’m making. We end up eating together at the kitchen counter.";
+  if (has("Charisma", "Close friendships"))
+    return "A friend brings someone new to dinner. I move my bag so they can sit beside me and ask how the two of them met.";
+  if (has("Financial freedom", "Travel"))
+    return "I’m looking at train times for my next trip. There’s room in my budget to stay an extra night, so I book the later train.";
+  if (has("My own business", "Time freedom"))
+    return "I wrap up a call with a client, close my laptop and head out to meet a friend for a long lunch. I’ve kept the afternoon free.";
+  if (has("Financial freedom", "A home I love"))
+    return "I’ve finished paying this month’s bills. I sit down in my favourite spot by the window and look through the plans for the weekend.";
+  for (const goal of goals) {
+    const m = themeFor(goal);
+    if (m) return days[motifs.indexOf(m)];
+    if (Object.hasOwn(extraMoments, goal)) return extraMoments[goal];
+  }
+  return "";
+}
 function profileWords(p) {
   const habits = p.goals.map(themeFor).filter(Boolean);
   const own = p.goals.filter((g) => !themeFor(g));
@@ -236,11 +257,7 @@ function profileWords(p) {
       .join(" "),
     ordinary:
       p.ordinaryAnswer ||
-      habits
-        .slice(0, 2)
-        .map((m) => days[motifs.indexOf(m)])
-        .join(" ") ||
-      (Object.hasOwn(extraMoments, own[0]) ? extraMoments[own[0]] : "") ||
+      ordinaryMoment(p.goals) ||
       into[0] ||
       natural[0] ||
       "I make time for what matters to me.",
