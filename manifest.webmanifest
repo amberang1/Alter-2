@@ -1,13 +1,13 @@
 {
   "name": "Alter 2.0",
   "short_name": "alter.",
-  "description": "Try on a different identity.",
+  "description": "Spend a moment as your future self.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#FCFAF5",
-  "theme_color": "#FCFAF5",
+  "background_color": "#faf6ef",
+  "theme_color": "#faf6ef",
   "icons": [
     {
       "src": "icon.svg",

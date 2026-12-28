@@ -1,21 +1,25 @@
-# alter. — Identity edition
+# alter. · Live as if
 
-A real-life identity role-playing experience, not a story game or self-improvement program.
+Build one editable future self from several dreams. Step into a first-person scene, choose an ending, come back for a reset or practise a real conversation.
 
 ## Run
-No build step. Serve the repository root or use GitHub Pages (main / root). The original Alter 1.0 repository is unchanged. First Alter 2.0 prototype remains on archive-first-playable; the editorial story version remains on archive-editorial-stories.
 
-## What's new
-- Today, Identities, My World; high-contrast ivory/ink layout.
-- Six developed identities, 24 inner monologues, 18 daily moments, 24 situation examples with thoughts/dialogue/action, imagined messages, calendars, photo prompts, notes and music searches.
-- Switch perspectives: compare two identities; category-based written examples offline, AI for specific real situations.
-- Live as if: available-time variants and personalised AI experiences. A day in your other life: fictional daily schedule with optional AI adaptation.
-- Inner dialogue: read, save or listen via browser speech synthesis. Generated monologues can also be played.
-- Your other phone: fictional messages and replies, calendar, illustrated camera-roll prompts, notes, soundtrack search links. AI refreshes messages/calendars and replies. No real messages or calendar events are sent.
-- Create/edit a custom identity manually or with optional AI. Separate world state and saved moments stored locally.
+Serve this folder with `python3 -m http.server 8000` or use GitHub Pages on main at the root. No build step or runtime dependencies. The previous experience and its local storage are available under Settings → Alter Classic, or at `classic.html`.
 
-## AI
-Settings accepts a user-provided Gemini test API key and editable model (default gemini-2.5-flash). No key is bundled. Key stays in memory until reload/disconnect. AI sends relevant inputs and identity context to Google; charges may apply. Avoid sensitive information and use a restricted test key. Public deployment requires a secure backend, authentication and rate limits.
+## How it works
 
-## Limitations
-Written examples are not free-text analysis; AI is required for personalised free-text output, fresh fictional messages and dynamic replies. Camera roll uses SVG illustrations and descriptions, not generated photos. Audio uses available browser voices, not studio-recorded narration. Browser-local storage only; no sync or import. Earlier prototype storage is preserved but not migrated. Live API and iPhone testing are still required. Imagined worlds are fictional and do not guarantee real outcomes.
+- Pick one or more dreams or add your own. Review the portrait and edit the words before saving. Changing the portrait starts a fresh scene history and keeps journal entries.
+- Step into me saves a daily scene and its chosen ending by local calendar date. Explore offers additional scenes and inner thoughts. Listen uses browser speech synthesis when available.
+- Guided mode uses 12 written themes and five shared follow-up scenes. Custom dreams use reflective prompts. Rehearsals and resets use topic suggestions. Guided mode has no language understanding.
+- The journal keeps real entries separate from saved fiction. Recent scenes also live in a small history used for continuity. Removing a bookmark does not remove the recent history. Clear this edition’s data in Settings to remove all local records for the new edition.
+- The service worker caches the shell for offline use after a successful first load. Storage belongs to the current browser and origin. There is no cloud sync.
+
+## Optional Gemini
+
+In Settings, enter your own restricted Gemini API key. The app lists available models and selects a stable Flash model, or you can enter a specific model ID. Credentials only live in memory and are cleared on disconnect or reload. Your profile and relevant inputs are sent directly to Google when generating. Recent fictional scenes can inform new scenes. Real journal entries are excluded. Avoid sensitive information. Usage charges can apply.
+
+AI is optional for every flow. If a request fails you can retry or use guided content. This static site has no shared provider credentials. For centrally funded access use an authenticated server with quotas and a server-side secret. Never embed a shared key in the site.
+
+## Checks
+
+Run the optional browser smoke test from the repository root with Python, Playwright and its Chromium installed, using `python3 smoke.py`. It runs a loopback server and mocks the Gemini endpoint. It does not make paid requests. For live testing verify model availability, narration on target devices and the tone of personalised responses separately.
