@@ -381,6 +381,7 @@ dialog::backdrop {
   background: #281b127f;
 }
 #notice {
+  pointer-events: none;
   position: fixed;
   bottom: calc(95px + env(safe-area-inset-bottom));
   left: 50%;
@@ -756,4 +757,18 @@ summary {
 }
 .chapter.evening h2 {
   color: #615179;
+}
+
+main button,
+main select,
+main textarea {
+  scroll-margin-bottom: calc(95px + env(safe-area-inset-bottom));
+}
+.dayPage .outline[data-do="favourites"] {
+  color: var(--leaf);
+  background: #e9eee5;
+  border-color: transparent;
+}
+.dayPage .outline[data-do="favourites"] svg {
+  fill: currentColor;
 }

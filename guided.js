@@ -167,285 +167,472 @@ function localReset(p, topic, text) {
     ease:
       relief[i] ||
       "Take a moment. You can feel this way without having to solve everything right now.",
-    thought: [p.friction, resets[i]?.[1]].filter(Boolean).join(" "),
+    thought: [
+      p.version === 5 ? qualities[p.growth?.[0]]?.[1] : p.friction,
+      resets[i]?.[1],
+    ]
+      .filter(Boolean)
+      .join(" "),
     step:
       resets[i]?.[2] ||
       "Read your words again. What’s one thing you know for sure, and what do you still need to find out?",
   };
 }
 
-// Each guided reading is a complete day. Match whole stories to the
-// profile, so the evening follows the morning even without a model.
-function guidedDay(p, offset = dayNumber()) {
-  const wants = (goal) => p.goals.includes(goal);
-  const quiet = p.nature?.includes("Introverted");
-  const partner = wants("A loving partner");
-  const money = wants("Financial freedom") || wants("Financial security");
-  const home = wants("A home I love");
-  const family = wants("A close family");
-  const business = wants("My own business");
-  const people = family ? "my family" : "my friends";
-  const skillGoal = p.goals.find((g) =>
-    /^(?:i want to )?learn (?:how )?to [a-z][a-z '-]{1,45}$/i.test(g),
-  );
-  const skill = skillGoal?.replace(/^(?:i want to )?learn (?:how )?to /i, "");
-  const stories = [];
-  function add(goals, title, morning, afternoon, evening) {
-    const score =
-      goals.filter(wants).length +
-      (skillGoal && goals.includes(skillGoal) ? 2 : 0);
-    if (score)
-      stories.push({ score, day: { title, morning, afternoon, evening } });
-  }
-  add(
-    ["A home I love", "Close friendships", "A close family", "Charisma"],
-    "Everyone’s coming over",
-    `I wake up and remember that tonight, for once, everyone can make it. I can hear ${partner ? "my partner opening the kitchen cupboards" : "the first buses going past outside"}. I lie there for a minute, working out how many chairs we’ll need.
-
-${home ? "I used to spend ages looking at pictures of long dining tables. Now I’ve got one of my own, and tonight we’ll be using every last inch of it." : "We’ve been trying to get the same group together for weeks. I can already picture who’ll end up sitting where."}`,
-    `I put some music on and start making dinner. ${partner ? "My partner comes up behind me, tastes the sauce and goes back for a second spoonful." : "I taste the sauce, decide it needs a little more time and go back to setting the table."} There’s a message from the first person who’s due to arrive. “Is it too early?”
-
-I tell them to come straight over. ${wants("Charisma") ? "When the others arrive, I introduce two friends who are both planning their first solo trip. By the time I come back with drinks, they’re comparing routes." : quiet ? "This is one of my favourite bits, getting a little time with somebody before the room gets loud." : "I love having someone to talk to while I finish cooking."}`,
-    `Halfway through dinner I get up for more water. From the kitchen I can see ${people} leaning over each other to look at something on a phone. I stand there for a second, listening to everyone laugh.
-
-By the time dessert comes round, someone’s suggested we do this every month. I’m the one who gets a date in the calendar before anyone leaves. Next time, apparently, all I have to do is open the door.`,
-  );
-  if (partner)
-    add(
-      ["A loving partner", "Financial freedom", "Travel", "Time freedom"],
-      "A weekend for two",
-      `My partner is still half asleep when I ask, “What if we leave on Friday instead?” We’ve been talking about spending a weekend by the sea. I want a whole extra day there, long enough to get bored of sitting on the beach.
-
-There’s a pause. Then a hand reaches past me for the phone. We’re looking at train times before either of us has got out of bed.`,
-      `Over lunch I find a little place with a balcony facing the water. I send the link and get a voice message back. “I know exactly which chair you’re going to sit in.” I look at the photo again. I do too.
-
-${money ? "We’ve already put money aside for weekends away. It feels good to choose the room we actually want and still have plenty left for dinner out." : "I make the booking. My partner takes care of the train tickets and sends me the time we’ll need to leave."}`,
-      `${home ? "The windows are open and I can hear the neighbours watering their plants." : "We’re sitting close together after dinner."} My partner asks what I’d like to do when we get there. We pick one place for lunch and leave the rest open.
-
-Before bed, I spot two towels set aside for the trip. That’s the bit that makes me smile. We’re both excited enough to start packing three days early.`,
-    );
-  add(
-    ["A loving partner", "Inner peace", "A slower pace", "A home I love"],
-    "An evening with nowhere to be",
-    `There’s rain tapping on the window when I wake up. ${partner ? "My partner asks if I still want to go out tonight. I tell them what I’d really love is a night in together, with a film and something good to eat." : "I’m looking forward to tonight. I’ve kept the whole evening free to watch a film I’ve been saving for a rainy day."}
-
-I stay warm under the covers for a few more minutes. The room is still dark enough that I can see the street lights reflected in the glass.`,
-    `By the time I head out for lunch, the rain has stopped. I pick up a few things for dinner and get a message asking if I’m free later. I smile at how quickly I know the answer.
-
-I suggest another day that works for me and put my phone away. ${partner ? "A little later a photo comes through from my partner. We’ve both bought the same dessert." : "I stop on the way home to pick up the soft blanket I dropped off to be cleaned. It’s still warm."}`,
-    `I settle into ${home ? "the deep sofa I picked out for this room" : "my favourite spot"} just as the rain starts again. ${partner ? "My partner puts both desserts on one plate. We spend ten minutes working out where we know the lead actor from and have to start the film again." : "I turn the lights down, pull the blanket up to my chin and let the opening music fill the room."}
-
-When the credits roll, I see there’s a second film. That’s next Friday sorted.`,
-  );
-  add(
-    ["Financial freedom", "Financial security", "Travel", "Time freedom"],
-    "An extra day away",
-    `Sunlight comes through a gap in the curtains. It takes me a second to remember where I am. Then I hear the shutters going up on the little shops downstairs.
-
-${money ? "I’m on a trip I paid for months ago, and I’ve got enough left in my travel budget to stay another day." : "Today is the day I deliberately left blank on the itinerary."} ${partner ? "My partner is already looking out of the window." : "I pull the curtains open."} The market is setting up in the square below. There’s a sign going up by the fountain advertising a concert tonight. I’m staying for it.`,
-    `I’ve spent most of the afternoon wandering around the market. One of the stallholders tells me there’s live music in the square tonight and points out the best place to sit. It’s right under the window of my room.
-
-I find a table in the shade and order a late lunch. ${partner ? "We sit there picking out which songs we’d love to hear tonight." : "For a while I just sit there watching the musicians unload their instruments."} I’m so glad I gave myself the extra time.`,
-    `The first few notes reach me upstairs while I’m getting changed. Down in the square the seats are filling up, but the spot under my window is still free.
-
-Halfway through a song I realise I know the words. ${partner ? "My partner hears me singing and joins in." : "The person beside me is singing too."} On the walk back I see a poster for tomorrow’s boat trip. I take a photo of the departure times. The late one sounds perfect.`,
-  );
-  add(
-    ["Financial freedom", "Financial security", "Self-trust", "A home I love"],
-    "The one I keep coming back to",
-    `I wake up thinking about the reading chair I tried out last weekend. There’s a space by the window where the light is just right in the late afternoon. I’ve measured it twice.
-
-${money ? "I check the amount I’ve saved for the house. I can get the chair I actually want, including delivery, and still have money left over." : "I’ve had a week to think about it and I’m still picturing myself sitting there."} I call the shop and ask if I can come by today.`,
-    `I bring a book with me this time. When the person in the shop asks if I need help, I tell them I’m giving the chair a proper test. Ten pages later I’m still comfortably curled up in it.
-
-I pick the colour I liked the first time. ${p.growth?.includes("Decisive") ? "I’m halfway to the counter before I remember I’d planned to ask three people what they thought." : "It’s a little bolder than anything else in the room and that’s exactly why I like it."}`,
-    `There’s a delivery date in my inbox by the time I get home. I move the little table over to the window and try the lamp on the other side.
-
-${partner ? "My partner wants to know if there’s going to be a waiting list for this chair. I tell them they can have Tuesdays." : "I set aside a stack of books I’ve been meaning to read."} On Saturday afternoon I know exactly where I’ll be.`,
-  );
-  add(
-    [
-      "A slim, healthy body",
-      "More energy",
-      "A personal style",
-      "Close friendships",
-      "Charisma",
-    ],
-    "I’m staying for the music",
-    `I wake up to a message from a friend asking what I’m wearing tonight. There’s an outdoor concert and we’ve both been looking forward to it for weeks.
-
-I pull out an outfit I love moving in and try it on while I play a few songs from the band. ${wants("A personal style") ? "The jacket is the part I like best. I roll up the sleeves just enough to show the lining." : "I’ve got enough room to dance, and the shoes are comfortable enough to walk all the way home."}`,
-    `I meet my friend a little early. We take the long way through the park, stopping to listen when we hear the sound check from the other side of the fence. I’m laughing because we’ve both started singing at exactly the same point.
-
-A couple nearby offer to take our picture. I put my arm around my friend. The photo comes out a bit blurry because we’re still moving, and I make it my lock screen.`,
-    `When the song from this morning comes on, I can feel the bass through the soles of my shoes. I know every word. By the last chorus, so does everyone around us.
-
-On the way out we see a poster for a dance class in the park on Sundays. My friend looks at me. I’ve already got my phone out to check the times. I’d love to do this again in daylight.`,
-  );
-  add(
-    ["My own business", "Work I enjoy", "Leadership", "Meaningful work"],
-    "A yes I’ve been waiting for",
-    `I wake up before my alarm. Today I get to show ${business ? "a new client" : "the people I work with"} an idea I’ve been working on for weeks. The part I’m most excited about took me a while to get right, and I keep imagining the moment they’ll see it.
-
-I look through the presentation over breakfast. I move my favourite part to the beginning. If it were me on the other side of the table, that’s what I’d want to see first.`,
-    `About ten minutes into the meeting someone asks if they can try it for themselves. I hand over my laptop. They work it out straight away, then turn to show the person next to them.
-
-${business ? "When they ask about the cost, I give them my price and explain what’s included. I stay quiet long enough to hear their answer." : "I tell them who helped me work out that part and ask what they’d want to try next."} By the end of the meeting we’ve agreed to go ahead.`,
-    `On the way home I call someone who knows how much I wanted this. They pick up and ask, “Well?” I manage to get as far as “They said yes” before we’re both talking at once.
-
-Later I look at the date we’ve picked to start. ${business ? "I’ve left the following Friday free. One of my favourite things about running this business is getting to decide that." : "Next week I’ll get to see what happens when someone uses my idea for real."}`,
-  );
-  add(
-    ["A creative life", "Creative recognition", "Self-trust"],
-    "The first copy",
-    `Before I’m even out of bed, I get a message saying my prints are ready. I’ve seen this design on a screen so many times that I could draw it with my eyes closed. Today I finally get to hold it.
-
-I leave the best spot on the wall empty. ${partner ? "My partner has already put a frame by the door so we can check the size." : "I tuck a tape measure into my bag so I can pick up a frame on the way back."}`,
-    `The printer slides the first copy across the counter. The colours look warmer on paper and I can feel the texture under my fingers. There’s a tiny detail in the corner that I nearly took out. It’s the first thing the printer mentions.
-
-${business ? "I check the rest of the order and send a picture to the first few people who bought one. I’m keeping this copy for myself." : "I take a picture to send to a friend who asked to see it as soon as it was ready."}`,
-    `I’m standing on the other side of the room looking at my work on the wall. I keep finding reasons to walk past it. ${partner ? "My partner catches me doing it again and starts laughing." : "A friend calls to ask where they can get a copy."}
-
-Before bed I sketch out an idea for a second print to go beside it. I can see the two of them together already. I leave the sketchbook open so I can pick it up again tomorrow.`,
-  );
-  add(
-    ["Giving back", "Meaningful work", "Leadership", "A new city"],
-    "Opening the doors",
-    `The first thing I see when I wake up is the bag of books by the door. Today is the first neighbourhood book swap I’ve helped organise. I’m particularly curious to see who ends up with my favourite.
-
-Over breakfast I write a little note on a slip of paper about why I love it and tuck it inside the cover. I wonder if anyone else has thought to do that.`,
-    `When I get there, a few people are already setting out tables. Someone asks where the books in other languages should go. We put them right by the entrance, and within half an hour there’s a group standing there trading recommendations.
-
-${family ? "Someone from my family turns up with a whole suitcase of books." : "A neighbour spots my note and asks if we’ve got any spare paper."} Before long there are handwritten notes peeking out of books all over the room.`,
-    `As we’re packing up, I spot my favourite book tucked under someone’s arm. They tell me the note was what made them pick it up. I tell them I wrote it. We stay talking while everyone else folds the tables.
-
-We’ve agreed to meet here again next month. I’m going home with a book they chose for me and a very good reason to finish it before then.`,
-  );
-  add(
-    ["Self-trust", "A new skill", skillGoal, "Time freedom"],
-    "The afternoon I keep for myself",
-    `I wake up and remember what day it is. Once a week I keep a few hours for ${skill ? "learning to " + skill : "a class I picked out purely because it looked fun"}. It’s become the part of the week I’d find hardest to give up.
-
-I check what I need to take with me and put it by the door. ${quiet ? "I like going by myself. I get the whole journey there to let my mind wander." : "There’s a message in the class chat already. Someone’s asking who wants to stay for a drink afterwards."}`,
-    `A few minutes into class I get to the bit that usually takes all my concentration. This time I’m already past it before I realise. I try it again to make sure. It works.
-
-I catch the teacher’s eye and I can tell they saw it too. When they ask if I’d like to try the next part, I say yes. I’ve still got most of the afternoon to play around with it.`,
-    `On my way home I call a friend to tell them what finally clicked. I’m so excited that I have to back up and explain what I was trying to do in the first place.
-
-After dinner I get a message with the dates for the next group of classes. I pick the same afternoon again. I love seeing that little stretch of time in my calendar, knowing I get to keep it.`,
-  );
-  add(
-    [
-      "A new city",
-      "Travel",
-      "A slower pace",
-      "Inner peace",
-      "Time freedom",
-      "Giving back",
-    ],
-    "A place I’ll come back to",
-    `I wake to the sound of a street being swept outside. There’s a path along the water I’ve been meaning to follow all the way to the end. This morning I can take as long as I like.
-
-I pack a book and leave early enough to see the shops opening. ${wants("A new city") ? "It’s starting to feel like my neighbourhood. I’m already on waving terms with the person at the corner shop." : "At the corner I pick up something warm to eat on the way."}`,
-    `At the end of the path there’s a little public garden. A few people are putting up a sign for an evening walk and one of them offers to show me around. I rub a leaf between my fingers and the smell of lemon stays on my hands.
-
-They tell me the flowers along the back wall only open after sunset. I find a comfortable spot with my book and decide to stay.`,
-    `By the time I join the walk, the first few white flowers are open. The whole path smells different. Someone points out a moth hovering beside a flower and we all go quiet to watch.
-
-On my way out I see that the garden takes volunteers on weekends. ${wants("Giving back") ? "I put my name down for Saturday. I’d like to be the person who gets to show someone else around." : "I take a picture of the opening hours. Next time I’m bringing someone with me."}`,
-  );
-  add(
-    ["A new skill", "Charisma", "A loving partner"],
-    "A seat at the table",
-    `I wake up to a reminder for tonight’s cooking class. ${partner ? "My partner has already sent me a picture of the menu with a circle around the dish we both want to learn." : "I’m going to learn how to make the dish I always order when I’m out with friends."}
-
-${money ? "I’ve started setting money aside for little things like this. It felt good to book as soon as I saw the date." : "I sit at the kitchen table looking through the ingredients. I’m curious about one in particular. I’ve never used it at home."}`,
-    `I finish up early enough to walk there. The windows are open when I arrive and I can smell garlic hitting hot oil. ${partner ? "My partner waves me over to two spots near the front." : "I ask the person next to me what brought them here. It turns out we’ve both been trying to get the same sauce right."}
-
-When the teacher asks for a volunteer to taste it, my hand goes straight up. There’s a sharpness at the end that I love. Now I know what’s been missing.`,
-    `We all sit down to eat what we’ve made. ${partner ? "My partner is already working out who we should invite over to try it." : "Someone asks for a little more of the sauce I made. I pass the bowl down the table and take a picture of the recipe before I forget."}
-
-Back home I put the ingredients on my shopping list. I know exactly what I’m making on Sunday, and this time I’m making enough for everyone to take some home.`,
-  );
-  if (business)
-    add(
-      [
-        "My own business",
-        "Financial freedom",
-        "Financial security",
-        "Time freedom",
-        "Work I enjoy",
-      ],
-      "Fridays are mine again",
-      `I open my eyes a little before the alarm and remember it’s Thursday. These days I finish work for the week at four on Thursdays. I’ve got one call left, with a customer who wants to work with me again.
-
-${partner ? "Over breakfast my partner asks if we’re still on for dinner by the water. I’m already looking up the menu." : "A friend has booked us a table by the water tonight. I’ve been looking forward to sitting outside and catching up properly."} I like knowing I can stay out as late as I want.`,
-      `The call goes well. We agree on a date next month and I send over the details while they’re fresh in my mind. Then I do the bit I secretly love. I pay myself.
-
-There’s enough coming in to cover the business expenses, put some money away and pay me the salary I wanted when I decided to do this. I close the laptop at ten to four. I’ve even got time to walk to dinner.`,
-      `We get a table right by the edge of the water. Someone’s learning to paddleboard and we’re both quietly rooting for them. When they finally stand up we clap and they give us a little wave.
-
-We’re still there when the lights come on along the shore. ${partner ? "My partner leans over and asks, “What time do you want to get up tomorrow?”" : "My friend asks what I’ve got planned for tomorrow."} I’m thinking about a swim and a very late breakfast. I might make that my Friday thing.`,
-    );
-  add(
-    ["A slim, healthy body", "More energy", "Time freedom"],
-    "A swim before sunset",
-    `The first thing I do when I wake up is check the weather. Clear all day. I reach for my phone and ${partner ? "ask my partner if we can meet at the pool before dinner" : "text a friend to see if they’re up for a swim after four"}. The outdoor pool stays open late tonight and you can see the sun go down from the far end.
-
-I put my favourite swimsuit and a big towel in my bag. I’m already thinking about that first minute in the water.`,
-    `I get there early enough to have a lane to myself. The water feels cold on my shoulders for about ten seconds. By the time I turn at the wall I’ve settled into a rhythm I can keep up for ages.
-
-${partner ? "My partner" : "My friend"} arrives and asks how far I’ve gone. I honestly have no idea. I’ve been watching the ripples of light move along the bottom. We do a few lengths together and stop at the far end to catch up.`,
-    `The sky is turning pink. We float on our backs until the lights come on under the water. I feel pleasantly tired and hungry enough to know exactly what I want for dinner.
-
-There’s a place a short walk away that makes fresh noodles. We sit outside with our hair still wet and order a couple of things to share. Before we leave, we check which other evenings the pool is open late. Thursday works for both of us.`,
-  );
-  // A personal goal outside the preset list gets its own guided reflection.
-  if (!stories.length) {
-    const wish = p.goals[0];
-    return {
-      title: "A day I used to imagine",
-      morning: `I wake up with a little time before I need to get going. I find an old note on my phone. All it says is “${wish}”. I remember how much I wanted that. Now it’s part of my life.
-
-I lie here for a few minutes thinking about the ordinary things I get to do today that once felt a long way off.`,
-      afternoon: `I’ve kept this part of the day free for myself. As I settle in, a friend calls to ask how things are going. I tell them about the change I’ve noticed most in the way I spend my time.
-
-${qualities[p.growth?.[0]]?.[0] || "I can hear how excited I sound when I talk about it."} We end up making plans for the weekend so I can tell them the rest in person.`,
-      evening: `I find that note again as I’m getting ready for bed. I leave the original words there and add today’s date. Underneath, I write down the part of today I’d like to remember.
-
-I’m already thinking about the weekend. There’s something lovely about getting to tell someone who cares about me what it feels like to be here.`,
-    };
-  }
-  stories.sort((a, b) => b.score - a.score);
-  const strongest = stories[0].score;
-  const best = stories.filter((s) => s.score === strongest);
-  return best[offset % best.length].day;
+// Guided writing uses the same name token as the hosted and on-device writers.
+function person(p) {
+  const [s, poss, obj] =
+    p.pronouns === "she"
+      ? ["she", "her", "her"]
+      : p.pronouns === "he"
+        ? ["he", "his", "him"]
+        : ["they", "their", "them"];
+  const likes = (...labels) =>
+    labels.some((k) => p.goals.includes(k) || p.pleasures?.includes(k));
+  return {
+    s,
+    poss,
+    obj,
+    S: s[0].toUpperCase() + s.slice(1),
+    P: poss[0].toUpperCase() + poss.slice(1),
+    v: (single, plural = single.slice(0, -1)) =>
+      s === "they" ? plural : single,
+    likes,
+    partner: likes(
+      "A loving partner",
+      "Romantic dinners",
+      "Being spoiled by my partner",
+    ),
+    quiet: p.nature?.includes("Introverted"),
+    work: likes(
+      "My own business",
+      "Work I enjoy",
+      "A thriving business",
+      "Meaningful work",
+      "Leadership",
+    ),
+    money: likes(
+      "Financial freedom",
+      "Financial security",
+      "Supporting my loved ones",
+    ),
+    creative: likes(
+      "A creative life",
+      "Creative freedom",
+      "Creative recognition",
+    ),
+  };
 }
 
-function nextPortrait(draft, prior, attempt) {
-  const p = { ...draft };
-  const base = profileWords(p);
-  // A different moment from the same life, without another network request.
-  const story = guidedDay(p, attempt);
-  const chosen = p.growth?.[(attempt - 2) % (p.growth.length || 1)];
-  const habit = qualities[chosen]?.[0] || familiar[p.nature?.[0]];
-  const options = [
-    {
-      ...base,
-      bio: [story.morning, habit].filter(Boolean).join("\n\n"),
-      ordinary: p.ordinaryAnswer || story.afternoon,
-    },
-    {
-      ...base,
-      bio: [base.ordinary, habit || base.friction].join("\n\n"),
-      ordinary: p.ordinaryAnswer || story.morning,
-    },
-    base,
+function guidedPortrait(p, attempt = 1, prior = "") {
+  const {
+    s,
+    S,
+    P,
+    poss,
+    obj,
+    v,
+    likes,
+    partner,
+    quiet,
+    work,
+    money,
+    creative,
+  } = person(p);
+
+  const self = p.nature?.find((k) => familiar[k]);
+  const witty =
+    likes("Charisma") ||
+    p.growth?.some((g) => ["Witty", "Playful", "Magnetic"].includes(g));
+  const openings = [
+    quiet
+      ? `[Name] warms up slowly in a group. Give ${obj} a little time with one person, though, and ${s} can talk for hours.${witty ? " At group dinners it’s usually the person sitting right beside " + obj + " who gets to hear the funniest comments." : ""}`
+      : creative
+        ? `[Name] is the person who comes home from an exhibition with three ideas to try. ${S} ${v("keeps")} a running list of them, usually with a sketch or a few words about what made each one interesting.`
+        : work
+          ? `[Name] is ambitious and quite particular about how ${s} ${v("spends")} ${poss} time. Before taking on a new project, ${s} ${v("wants")} to know what the work itself will be like once the initial excitement wears off.`
+          : `[Name] has quite definite tastes. Ask ${obj} to describe a perfect weekend and ${s} can tell you exactly where to go, who to invite and which part of the day to leave free.`,
+    `[Name] is easy to make plans with. If ${s} ${v("wants")} to see someone, ${s}’ll suggest a day and a place. ${quiet ? "A long lunch with two close friends is usually the first choice." : "Half the fun for " + obj + " is having something on the calendar to look forward to."}`,
+    `[Name] is curious about the way other people live. When someone mentions making a big change, ${s} ${v("asks")} what a normal week looks like now and which bits they genuinely enjoy. ${S} often ${v("gets")} ideas for ${poss} own life that way.`,
   ];
-  const start = (attempt - 2) % options.length;
-  return (
-    [...options.slice(start), ...options.slice(0, start)].find(
-      (x) => x.bio !== prior.bio,
-    ) || base
+  const description = self
+    ? ` When someone asks what ${s}’${v("s", "re")} like, ${s} often ${v("says")}, “${familiar[self]}”`
+    : "";
+  const strength = p.growth?.find((k) => qualities[k]);
+  const choice = strength
+    ? `\n\nAsked what’s different these days, ${s} ${v("says")}, “${qualities[strength][0]}”`
+    : "";
+  const bio = openings
+    .map(
+      (_, i) =>
+        openings[(attempt + i - 1) % openings.length] + (choice || description),
+    )
+    .find((t) => t !== prior);
+  const topics = [];
+  const topic = (heading, body) => topics.push([heading, body]);
+  const own = p.goals.find(
+    (g) => !themeFor(g) && !Object.hasOwn(extraDreams, g),
   );
+  const training = own?.match(
+    /^(?:i want to )?learn (?:how )?to (.{1,55})$/i,
+  )?.[1];
+  if (training)
+    topic(
+      "Learning something new",
+      `[Name] looks forward to learning to ${training} every week. When ${s} ${v("gets")} stuck, ${s}’ll ask someone to slow down and show ${obj} the tricky part again. Seeing how much easier it feels a week later is half the fun.`,
+    );
+  else if (own)
+    topic(
+      "Personal priorities",
+      `“${own}” is something [Name] makes time for even in a busy week. ${S} ${v("knows")} which parts ${s} ${v("enjoys")} most and who ${s} can call when ${s} ${v("wants")} to share a little good news.`,
+    );
+  if (partner)
+    topic(
+      "Love",
+      `[Name] enjoys being looked after. ${S} ${v("loves")} it when ${poss} partner remembers something ${s} mentioned in passing and plans a whole date around it. When something bothers ${obj}, ${s} ${v("says")} so while it’s still small enough to talk about over dinner.`,
+    );
+  if (money)
+    topic(
+      "Money",
+      `[Name] knows how much is put away for the future and how much is free to enjoy. ${likes("Supporting my loved ones") ? `Being able to pick up the bill for the whole family is one of ${poss} favourite things about earning well.` : `When friends suggest a weekend away, ${s} can say yes while everyone’s still comparing dates. There’s money set aside for exactly that.`}`,
+    );
+  if (work)
+    topic(
+      "Work",
+      `[Name] likes having a say in how things get done. When a project sounds interesting, ${s} ${v("asks")} who it’s for, what would make it useful to them and how much time it really needs. ${S} ${v("leaves")} room for the part ${s} most ${v("enjoys")}, trying ${poss} own ideas.`,
+    );
+  if (creative)
+    topic(
+      "Creative work",
+      `[Name] likes having several things on the go. If one idea gets stuck, ${s} can put it away and spend a few days on another. When ${s} ${v("shows")} a friend a new piece, ${s}’ll ask which detail they remember most.`,
+    );
+  if (
+    likes(
+      "A home I love",
+      "A private garden",
+      "A spacious home",
+      "Living by the sea",
+    )
+  )
+    topic(
+      "Home",
+      `[Name] has arranged ${poss} home around the things ${s} ${v("likes")} doing there. ${likes("A private garden") ? "There’s a shaded spot in the garden where breakfast can easily last an hour." : "The most comfortable seat in the house has the best view, and the table beside it is just big enough for breakfast."}`,
+    );
+  if (
+    likes(
+      "A personal style",
+      "Designer clothes",
+      "A slim, healthy body",
+      "Feeling attractive and desired",
+      "More energy",
+      "Pilates and spa days",
+    )
+  )
+    topic(
+      "Feeling good",
+      `[Name] likes getting dressed for the day, even when ${s} ${v("has", "have")} nowhere special to be. ${S} ${v("knows")} which cuts feel good to move in and which colours make ${obj} smile when ${s} ${v("sees", "see")} ${poss} reflection on the way out.`,
+    );
+  if (likes("Travel", "A new city", "Luxury hotels", "Overseas trips"))
+    topic(
+      "Exploring",
+      `[Name] likes staying somewhere long enough to have a favourite place for lunch. ${S} ${v("keeps")} a list of recommendations from people who live there and often ${v("goes", "go")} back to the same place twice.`,
+    );
+  if (witty || likes("Close friendships", "A close family", "Family time"))
+    topic(
+      "Staying close",
+      `[Name] remembers the little things people tell ${obj}. If a friend is nervous about a Friday meeting, there’s a good chance they’ll get a message from ${obj} on Friday afternoon asking how it went.`,
+    );
+  topic(
+    "Time to spare",
+    `[Name] keeps a couple of evenings free each week. ${S} ${v("likes")} being able to decide over lunch whether to go out later, get started on an idea or spend the whole evening with a book.`,
+  );
+  topic(
+    "Making decisions",
+    `[Name] likes hearing a second opinion when someone has experience with a decision ${s}’${v("s", "re")} making. Once ${s} ${v("knows")} enough, ${s}’ll pick the option ${s} ${v("likes")} and see how it goes.`,
+  );
+  const [[focusTitle, focus], [secondTitle, second]] = topics;
+  return {
+    bio,
+    focusTitle,
+    focus,
+    secondTitle,
+    second,
+    outlook: `When [Name] envies something about someone else’s life, ${s} ${v("gets")} curious about it. Which part would ${s} want to try? Sometimes a single afternoon trying it is enough to know.`,
+    social: witty
+      ? `[Name] remembers funny details from conversations and brings them up weeks later. It’s one reason people feel at ease with ${obj}. ${S} can enjoy a good conversation without feeling responsible for every silence.`
+      : `[Name] is comfortable with a pause in a conversation. ${S} ${v("figures")} the other person might need a second to think too. If a topic goes nowhere, ${s}’ll bring up something ${s}’${v("s", "re")} genuinely curious about or let the conversation end there.`,
+    friction: `When someone seems a little distant, [Name] can still wonder if ${s} said something wrong. ${S} ${v("gives", "give")} it a little time. If it’s still on ${poss} mind later, ${s}’ll ask, “You seemed a bit quiet earlier. Is everything okay?” Then ${s} ${v("takes")} the answer seriously.`,
+  };
+}
+
+function guidedDay(p, offset = dayNumber(), lastTitle = "") {
+  const {
+    s,
+    S,
+    P,
+    poss,
+    obj,
+    v,
+    likes,
+    partner,
+    quiet,
+    work,
+    money,
+    creative,
+  } = person(p);
+  const who = partner
+    ? "partner"
+    : likes("A close family", "Family time")
+      ? "family"
+      : "friends";
+  const skill = p.goals
+    .map((g) => g.match(/^(?:i want to )?learn (?:how )?to (.{1,55})$/i)?.[1])
+    .find(Boolean);
+  const garden = likes("A private garden");
+  const view = garden
+    ? "the garden outside the bedroom windows"
+    : likes("Living by the sea")
+      ? "the water beyond the balcony"
+      : "a patch of sky between the curtains";
+  const fancy =
+    likes("Designer clothes", "Luxury hotels") ||
+    /silk pyjamas|silk pajamas/i.test(p.details || "");
+  const wake = `Today, [Name] wakes up to sunlight on the bed. From the pillows ${s} can see ${view}. ${fancy ? `Still in ${poss} favourite silk pyjamas, ${s} ${v("pulls")} the duvet up a little higher. ` : ""}`;
+  const choices = [];
+  function add(score, title, morning, afternoon, evening) {
+    if (score && title !== lastTitle)
+      choices.push({ score, title, morning, afternoon, evening });
+  }
+  const match = (...keys) => keys.filter((k) => likes(k)).length;
+  if (partner) {
+    add(
+      2 +
+        match(
+          "Travel",
+          "Financial freedom",
+          "Luxury hotels",
+          "Overseas trips",
+          "Romantic dinners",
+          "Spontaneous adventures",
+        ),
+      "A long weekend for two",
+      wake +
+        `Beside ${obj}, ${poss} partner is scrolling through photos of a little hotel by the sea. They’ve both got next Friday off, and the room they like has a terrace overlooking the beach.
+
+“Would you go in the water this time of year?” [Name] asks. The answer is an emphatic yes. They agree to book it over dinner tonight.`,
+      `At lunch, [Name] looks up the train times. There’s one that gets in just before noon, in time for lunch by the harbour. A message comes through with a link to a seafood place five minutes from the station.
+
+${S} ${v("laughs")} and ${v("sends")} back a screenshot. It’s the very same place ${s} just saved. ${money ? "They’ve put money aside for weekends away, enough for the terrace room and an extra night if they want it." : ""}`,
+      `Dinner is almost cold by the time they’ve settled on three nights. [Name] reads out the confirmation while ${poss} partner sorts out the train tickets.
+
+“Are you actually going to swim with me?” It takes a minute to agree on the terms. Whoever gets out of the water first buys breakfast. Before bed, [Name] puts two beach towels on top of the suitcase.`,
+    );
+  }
+  add(
+    match(
+      "A home I love",
+      "A spacious home",
+      "A private garden",
+      "A loving partner",
+      "Close friendships",
+      "A close family",
+      "Family time",
+      "Charisma",
+      "Close friends",
+    ),
+    garden ? "Dinner in the garden" : "Everyone’s coming over",
+    wake +
+      `Tonight ${poss} ${who === "family" ? "family" : "friends"} are coming over for dinner. ${garden ? "It’s warm enough to eat outdoors, and the jasmine by the back door has just started flowering." : "There’s room for everyone around the big dining table, even with two extra guests."}
+
+${partner ? `“If you’re doing dessert, I’ll do the rest,” ${poss} partner offers. That’s a very good deal as far as [Name] is concerned.` : "Someone’s just offered to bring dessert. All that’s left to decide is what to cook."}`,
+    `[Name] is halfway through making ${partner ? "a lemon tart" : "fresh pasta"} when a friend texts to ask if it’s too early to come over. “Come now. You can keep me company.”
+
+${quiet ? "This is often the best part of having people over, a little time with someone before the house fills up." : "They put on music and catch up while they cook."} By the time the others arrive the table is set ${garden ? "under the trees" : "by the open windows"} and they’ve already talked for an hour.`,
+    `Halfway through dinner [Name] looks up and catches two people ${s} introduced ten minutes ago making plans for a hike. It turns out they live on the same street. Within minutes half the table wants to go too.
+
+Everyone stays late enough to finish the last slice of dessert. They settle on a date for the walk and [Name] offers to have everyone back for breakfast afterwards. There’s already a request for pancakes.`,
+  );
+  add(
+    skill
+      ? 8
+      : match(
+          "A new skill",
+          "Creative freedom",
+          "A creative life",
+          "More energy",
+          "Time freedom",
+          "Flexible work hours",
+          "Pilates and spa days",
+          "A slim, healthy body",
+        ),
+    skill
+      ? "Learning to " + skill
+      : likes("Pilates and spa days")
+        ? "A Thursday at the studio"
+        : "An afternoon class",
+    wake +
+      `${skill ? `Thursday afternoons are for learning to ${skill}.` : `It’s the day of ${poss} weekly ${likes("Pilates and spa days") ? "Pilates" : creative ? "painting" : "dance"} class.`} Today the teacher is going to show everyone how to do the part [Name] has been wanting to try for weeks.
+
+${money ? "The whole term is already paid for, including the extra sessions next month." : "There’s a free hour afterwards, long enough to stay and get to know the others."}`,
+    `The teacher takes it slowly the first time. [Name] has a question and asks for one more demonstration. This time ${s} can see exactly what to do.
+
+A few minutes later ${s}’${v("s", "re")} doing it without looking over at the teacher at all. The person next to ${obj} grins. “How did you do that?” They spend the last ten minutes trying it together.`,
+    `After class, a few people head to a little place nearby for dinner. It’s the first time [Name] has joined them and by the time the food arrives they’re already comparing schedules.
+
+There’s a weekend session next month where they could have a whole afternoon to practise together. [Name] gets the dates from the teacher and, on the way home, sees three replies. They’re all in.`,
+  );
+  add(
+    match(
+      "My own business",
+      "Financial freedom",
+      "Financial security",
+      "A thriving business",
+      "Work I enjoy",
+      "Time freedom",
+      "Meaningful work",
+      "Leadership",
+      "Flexible work hours",
+      "Supporting my loved ones",
+    ),
+    work ? "Finishing early on a Thursday" : "An afternoon to spend together",
+    wake +
+      `${work ? "There’s one last meeting before a long weekend. [Name] is looking forward to showing the people on the call a new idea and hearing what they think." : "The whole afternoon is free."}
+
+A message from ${poss} ${partner ? "partner" : "friend"} comes through. “Lunch by the water? I can get there by two.” [Name] books a table on the terrace and asks if there are still tickets for the sunset boat ride.`,
+    `${work ? "The meeting finishes early. The first question is how soon they can get started, and the answer is next Tuesday. " : ""}By two [Name] is sitting in the shade, watching the boats go past. Both lunch and the tickets are ${poss} treat today. ${money ? `The bills are covered and ${s}’${v("s", "ve")} already put money into savings this month. There’s plenty left to enjoy an afternoon like this.` : "There’s plenty of time for dessert before the boat leaves."}
+
+They order another round of cold drinks and work out which boat is theirs.`,
+    `There’s a seat right at the front. Five minutes out, [Name] spots the restaurant where they had lunch. From here the whole terrace looks tiny. They spend the trip pointing out places they know, trying to guess which street leads down to the water.
+
+Back on shore, ${poss} ${partner ? "partner" : "friend"} suggests coming back for the evening market next week. “Same day?” [Name] checks the calendar. Thursday is wide open.`,
+  );
+  add(
+    match(
+      "Travel",
+      "A new city",
+      "Living by the sea",
+      "Overseas trips",
+      "Luxury hotels",
+      "Spontaneous adventures",
+      "Giving back",
+      "A slower pace",
+      "Inner peace",
+    ),
+    "The concert down by the water",
+    `Today, [Name] wakes up in a bright ${likes("Luxury hotels") ? "hotel suite" : "room"} overlooking the harbour. There are musicians setting up on the promenade below. ${S} can hear someone testing a microphone, counting out loud in two languages.
+
+There’s a free concert tonight, and the view from here is good enough to see it all. Still, [Name] would love a seat down by the stage.`,
+    `On the way out for lunch [Name] stops to ask one of the volunteers when to come back. “About six. Bring something to sit on.”
+
+There’s a market along the waterfront. ${S} ${v("picks")} out some peaches, bread and cheese for a picnic and ${v("finds")} a little shop selling striped cotton blankets. By five thirty ${s}’${v("s", "re")} back by the stage.`,
+    `The woman beside [Name] knows the words to every song. By the third chorus ${s} ${v("knows")} a few of them too. They get talking during the break and the woman points to a small building across the square. Apparently the same band plays there most Sundays.
+
+[Name] walks back along the water with the blanket folded under one arm. Sunday’s show starts at four. This time ${s}’ll know the words.`,
+  );
+  add(
+    match(
+      "Creative recognition",
+      "A creative life",
+      "Creative freedom",
+      "Giving back",
+      "Leadership",
+      "Meaningful work",
+      "A new skill",
+    ),
+    "Opening night",
+    wake +
+      `Tonight the neighbourhood art exhibition opens. ${creative ? "One of the pictures going up is something [Name] made. There’s a little card beside it with the title, and seeing that card yesterday was almost as exciting as seeing the picture on the wall." : "[Name] helped put it together and is looking forward to seeing everyone arrive."}
+
+A friend has promised to be there when the doors open. They’ve already decided where to go for dinner afterwards.`,
+    `[Name] gets to the gallery in time to help set out the last few pictures. The afternoon light catches the glass on one wall and makes it almost impossible to see the colours. Two of the organisers move the display to the opposite side of the room.
+
+It looks so good there that they bring the rest of the collection over too. At six the first visitors walk in.`,
+    `A small group is gathered around ${creative ? "[Name]’s picture" : "the new display"}. Someone asks how the exhibition came together. [Name] introduces the organisers and soon everyone’s talking about which local artists they would love to see next time.
+
+At dinner ${poss} friend pulls out a phone to show ${obj} a photo from the opening. It’s a lovely shot of everyone laughing together. [Name] asks for a copy to put up at home.`,
+  );
+  add(
+    match(
+      "A personal style",
+      "Designer clothes",
+      "Charisma",
+      "Feeling attractive and desired",
+      "A slim, healthy body",
+      "More energy",
+      "Close friendships",
+      "Close friends",
+      "Self-trust",
+      "A loving partner",
+    ),
+    "The song everyone knows",
+    wake +
+      `The first message on ${poss} phone is a photo of two tickets. ${P} ${partner ? "partner" : "friend"} has been counting down to tonight’s outdoor concert all week.
+
+[Name] takes a favourite outfit out of the wardrobe, a soft white shirt and a pair of trousers that fit just right. ${S} ${v("puts")} the band’s latest album on while getting ready. By the second song ${s}’${v("s", "re")} dancing around the bedroom.`,
+    `There’s a long queue outside the venue when they arrive. [Name] hears a couple behind them trying to remember the title of the song playing during the sound check. It’s the one from this morning.
+
+${S} ${v("turns")} to tell them the name and they end up comparing favourite tracks. The four of them find a spot together near the front where there’s still room to dance.`,
+    `It takes until the encore for the band to play that song. The moment the first few notes start, all four of them turn to each other. Everyone knows every word.
+
+On the way out, ${poss} ${partner ? "partner" : "friend"} sends ${obj} a video. It’s mostly a blur of lights, with [Name] singing along at full volume. ${S} ${v("saves")} it to watch again over breakfast tomorrow.`,
+  );
+  add(
+    match(
+      "Slow mornings",
+      "Inner peace",
+      "A slower pace",
+      "A home I love",
+      "A spacious home",
+      "A private garden",
+      "Self-trust",
+      "A loving partner",
+      "Family time",
+      "A close family",
+      "Romantic dinners",
+    ),
+    "A rainy evening at home",
+    `Today, [Name] wakes up to the sound of rain against the bedroom windows. ${partner ? `${P} partner is still asleep, one arm draped across ${poss} waist.` : `There’s a whole hour before ${s} ${v("needs")} to get up.`} It’s the perfect day to stay under the covers for a bit.
+
+Tonight ${s} ${v("plans")} to watch a film ${s}’${v("s", "ve")} been saving for a rainy evening. The only question is what to have for dinner.`,
+    `The rain lets up just long enough for [Name] to walk to a favourite restaurant and order takeaway for later. There’s a new dessert on the menu, a warm apple cake with vanilla ice cream.
+
+${partner ? "On the way home a photo comes through. They’ve both bought the same cake." : "The owner packs the ice cream separately and explains exactly how long to warm the cake up before serving it."} By the time [Name] gets home it’s pouring again.`,
+    `[Name] turns the lights down and settles into the deep sofa ${s} picked out for this room. ${partner ? "They spend ten minutes working out where they know the lead actor from and have to start the film again." : "The rain is loud enough to hear between lines of dialogue."}
+
+By the time the credits roll the last of the ice cream has melted into the cake. There’s a sequel, and [Name] has already picked out the perfect night for it next week.`,
+  );
+  // A personal goal or a limited offline selection can still get a second day.
+  const own = p.goals.find(
+    (g) => !themeFor(g) && !Object.hasOwn(extraDreams, g),
+  );
+  if (!choices.length) {
+    const next = lastTitle === "The afternoon off";
+    const occasion = skill
+      ? "learning to " + skill
+      : own
+        ? "“" + own + "”"
+        : work
+          ? "choosing which projects to take on"
+          : creative
+            ? "having time to make things"
+            : money
+              ? "being able to treat people to a day out"
+              : "having time for the people who matter";
+    return {
+      title: next ? "A long lunch" : "The afternoon off",
+      morning:
+        wake +
+        `${next ? "A friend is coming over for lunch." : "There’s a whole afternoon free and a friend has suggested meeting up."} It’s been a while since they’ve had time to catch up properly. The last time they spoke they only had ten minutes and spent most of it finding a date that worked for both of them.`,
+      afternoon: `Over lunch the conversation turns to ${occasion}. [Name] gets halfway through explaining how it feels when ${poss} friend asks, “Can I come along one day and see what your week is like?”
+
+They start comparing calendars, working out how much time they’d have if they gave themselves a whole Saturday together.`,
+      evening: `Later that evening a message arrives with an idea for Saturday. Breakfast first, then the whole day together with plenty of time to show ${poss} friend around.
+
+[Name] sends back the address of a favourite place for breakfast and checks the opening hours. There’s a table outside that gets the morning sun. ${S}’ll get there early to grab it.`,
+    };
+  }
+  choices.sort((a, b) => b.score - a.score);
+  const best = choices.filter((d) => d.score === choices[0].score);
+  const { score, ...day } = best[offset % best.length];
+  return day;
 }

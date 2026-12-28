@@ -2,8 +2,8 @@
 
 Four everyday features, free to use.
 
-- **Identity** starts with dreams. Choose up to three traits to keep and three to develop, or describe yourself in your own words. Regenerate from the first preview and switch between the latest two drafts. Edit any section before saving. Only the accepted identity is kept after a reload.
-- **Embody this identity** starts with a skippable 12-second visual ritual. Read or listen to one connected day told in three parts, Morning, Afternoon and Evening. All parts are generated together from the saved identity. Reopening a completed day reuses it until the local date or identity changes. Guided mode uses prewritten days matched to selected goals.
+- **Identity** starts with dreams. Choose up to three traits to keep and three to develop, or describe yourself in your own words. Choose pronouns and optional lifestyle details. A third-person profile explains personality, outlook, relationships, two topics chosen for the person’s dreams and how they handle difficulties. On an older profile, use the rewrite preview to opt in without losing the original. Regenerate from the first preview and switch between the latest two drafts. Edit any section before saving. Only the accepted identity is kept after a reload.
+- **Embody this identity** starts with a skippable 12-second visual ritual. Read or listen to one connected day told in three parts, Morning, Afternoon and Evening. All parts are generated together from the saved identity. Reopening a completed day reuses it until the local date or identity changes. Save favourite days, revisit the profile from the reading, or explicitly request another day. Favourites stay on this browser and are separate from profile exports. Guided mode uses a limited set of prewritten days matched to selected goals.
 - **Pull Me Back** uses a trigger or a sentence. Guided mode matches common themes locally. AI mode can use the specific situation.
 - **Receipts** keeps real moments on this device. No streaks or billing.
 
@@ -38,7 +38,7 @@ For CLI deployment run `npm install`, `npm run deploy` and `npx wrangler secret 
 
 No subscriptions or payment infrastructure. On Cloudflare the Durable Object reserves up to 100 generations across the service per UTC day and 8 per network address, including failed provider calls. Networks shared by multiple visitors may reach their allowance together. The service stores counts by feature and a daily digest of the network address for throttling. The usage record is replaced on the next active UTC day. The limits are request counts, not a monetary guarantee. A provider cap is important for a public service.
 
-The server accepts only identity, embodiment and reset requests with fixed prompts and bounded inputs. It does not save profile text, receipts or reset messages. Hosted AI sends the necessary fields to the configured provider and its model service. The on-device model and guided mode keep writing in the browser. Turn off AI personalisation in Settings to use guided mode. Browser speech synthesis depends on available voices. No sync or account recovery.
+The server accepts only identity, embodiment and reset requests with fixed prompts and bounded inputs. It does not save profile text, receipts or reset messages. The name field is filled into the writing locally. Names typed into free text may still be included. Hosted AI sends the necessary fields to the configured provider and its model service. The on-device model and guided mode keep writing in the browser. Turn off AI personalisation in Settings to use guided mode. Browser speech synthesis depends on available voices. No sync or account recovery.
 
 ## Checks
 

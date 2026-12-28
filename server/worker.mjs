@@ -1,4 +1,4 @@
-import { tasks, systemFor, validDay } from "../writing.mjs";
+import { tasks, systemFor, validWriting } from "../writing.mjs";
 const routes = {
   openrouter: [
     "https://openrouter.ai/api/v1/chat/completions",
@@ -53,7 +53,18 @@ function validate({ kind, data }) {
       throw Error();
     return value;
   }
+  const pronouns = p.pronouns ?? "they";
+  if (!["she", "he", "they"].includes(pronouns)) throw Error();
+  const pleasures = p.pleasures ?? [];
+  if (
+    !Array.isArray(pleasures) ||
+    pleasures.length > 24 ||
+    pleasures.some((v) => typeof v !== "string" || !v.trim() || v.length > 80)
+  )
+    throw Error();
   const profile = {
+    pronouns,
+    pleasures,
     nature: traits(p.nature),
     growth: traits(p.growth),
     ...pick(p, { details: 2000 }),
@@ -70,6 +81,12 @@ function validate({ kind, data }) {
         : {
             vibe: 30,
             bio: 6000,
+            outlook: 2000,
+            social: 2000,
+            focus: 2000,
+            focusTitle: 60,
+            second: 2000,
+            secondTitle: 60,
             ordinary: 2000,
             friction: 2000,
             release: 2000,
@@ -153,8 +170,7 @@ async function generate(env, kind, input) {
     obj,
     Object.fromEntries(keys.map((k) => [k, k === "title" ? 160 : 2000])),
   );
-  if (keys.some((k) => !out[k])) throw Error();
-  if (kind === "embody" && !validDay(out)) throw Error();
+  if (!validWriting(kind, out)) throw Error();
   return out;
 }
 // A single durable object reserves each call before it leaves the app, including failed attempts.

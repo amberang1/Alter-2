@@ -3,6 +3,16 @@ import assert from "node:assert/strict";
 import { handle, limiter } from "./vercel.mjs";
 import { GET } from "../api/status.mjs";
 import { POST } from "../api/write.mjs";
+const portrait = {
+  bio: "[Name] is a thoughtful person. ".repeat(6).trim(),
+  outlook: "She likes to try new things. ".repeat(6).trim(),
+  social: "She asks people about their plans. ".repeat(6).trim(),
+  focusTitle: "Work",
+  focus: "She has a creative job. ".repeat(6).trim(),
+  secondTitle: "Friends",
+  second: "She enjoys hosting dinner parties. ".repeat(6).trim(),
+  friction: "She asks for help with difficult things. ".repeat(6).trim(),
+};
 const origin = "https://alter.example";
 const status = () => new Request(origin + "/api/status");
 function write(ip = "test", site = origin) {
@@ -61,12 +71,7 @@ test("Vercel handlers keep credentials server-side and work with a single key", 
     );
   }
   const take = limiter();
-  const result = {
-    bio: "New identity",
-    ordinary: "Every day",
-    friction: "What I trust",
-    release: "An old habit",
-  };
+  const result = portrait;
   let calls = 0;
   t.mock.method(globalThis, "fetch", async (url, options) => {
     calls++;
@@ -109,12 +114,7 @@ test("Vercel returns only a safe reason for a rejected provider key", async (t) 
 });
 
 test("direct Gemini uses 3.8 Flash with structured output and low thinking", async (t) => {
-  const result = {
-    bio: "New identity",
-    ordinary: "Every day",
-    friction: "What I trust",
-    release: "An old habit",
-  };
+  const result = portrait;
   t.mock.method(globalThis, "fetch", async (url, options) => {
     assert.equal(
       url,
@@ -137,7 +137,11 @@ test("direct Gemini uses 3.8 Flash with structured output and low thinking", asy
       ],
     });
   });
-  const r = await handle(write(), { GEMINI_API_KEY: "server-secret" }, limiter());
+  const r = await handle(
+    write(),
+    { GEMINI_API_KEY: "server-secret" },
+    limiter(),
+  );
   assert.equal(r.status, 200);
   assert.deepEqual(await r.json(), result);
 });

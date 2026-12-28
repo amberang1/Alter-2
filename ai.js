@@ -40,6 +40,14 @@ function cleanProfile(p) {
   return Object.fromEntries(
     [
       "goals",
+      "pronouns",
+      "pleasures",
+      "outlook",
+      "social",
+      "focus",
+      "focusTitle",
+      "second",
+      "secondTitle",
       "nature",
       "growth",
       "details",
@@ -60,7 +68,7 @@ function disclosure(kind) {
   if (onDevice) return small("AI runs on this device. Your words stay here.");
   return small(
     (kind === "build"
-      ? "Your dreams and personality details"
+      ? "Your answers and any draft you’re rewriting"
       : kind === "reset"
         ? "Your identity and situation"
         : "Your identity") +
@@ -70,7 +78,7 @@ function disclosure(kind) {
   );
 }
 async function generate(kind, data, signal) {
-  const { tasks, systemFor, validDay } = await import("./writing.mjs");
+  const { tasks, systemFor, validWriting } = await import("./writing.mjs");
   const { keys } = tasks[kind];
   let out;
   if (onDevice) {
@@ -110,14 +118,7 @@ async function generate(kind, data, signal) {
     }
     out = await res.json();
   }
-  if (
-    (kind === "embody" && !validDay(out)) ||
-    !keys.every(
-      (k) =>
-        typeof out?.[k] === "string" && out[k].trim() && out[k].length <= 2000,
-    )
-  )
-    throw Error("shape");
+  if (!validWriting(kind, out)) throw Error("shape");
   return {
     ...Object.fromEntries(keys.map((k) => [k, out[k].trim()])),
     ai: true,

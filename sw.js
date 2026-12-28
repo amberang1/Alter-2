@@ -1,4 +1,4 @@
-const CACHE = "alter2-shell-v11";
+const CACHE = "alter2-shell-v12";
 const SHELL = [
   "./",
   "./index.html",

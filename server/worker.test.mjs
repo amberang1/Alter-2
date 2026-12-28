@@ -30,6 +30,16 @@ const profile = {
   ordinary: "I walk",
   friction: "I take a breath",
 };
+const portrait = {
+  bio: "[Name] is a thoughtful person. ".repeat(6),
+  outlook: "She likes to try new things. ".repeat(6),
+  social: "She asks people about their plans. ".repeat(6),
+  focusTitle: "Work",
+  focus: "She has a creative job. ".repeat(6),
+  secondTitle: "Friends",
+  second: "She enjoys hosting dinner parties. ".repeat(6),
+  friction: "She asks for help with difficult things. ".repeat(6),
+};
 const origin = "https://test.example";
 function post(env, kind, data, address = "test", site = origin) {
   const body = JSON.stringify({ kind, data });
@@ -66,15 +76,10 @@ test("fail closed without key, disallow foreign origins and unsupported requests
 test("model and prompt are server-controlled. Only counters persist. Network and shared limits both apply.", async (t) => {
   const { env, entries } = environment();
   const sample = [
-    {
-      bio: "Me",
-      ordinary: "My afternoon",
-      friction: "Stay calm",
-      release: "I take my time.",
-    },
+    portrait,
     {
       title: "The day of the show",
-      morning: "Morning plans. ".repeat(42),
+      morning: "Today, [Name] wakes up. " + "Morning plans. ".repeat(42),
       afternoon: "My afternoon. ".repeat(45),
       evening: "My evening. ".repeat(55),
     },
@@ -93,6 +98,9 @@ test("model and prompt are server-controlled. Only counters persist. Network and
       assert.deepEqual(d.nature, ["Introverted"]);
       assert.deepEqual(d.growth, ["Witty"]);
       assert.equal(d.details, "I like quiet dinners.");
+      assert.equal(d.pronouns, "she");
+      assert.deepEqual(d.pleasures, ["A private garden"]);
+      assert.match(payload.messages[0].content, /third person/);
       assert.ok(!Object.hasOwn(d, "name"));
     }
     if (calls === 1) {
@@ -113,6 +121,8 @@ test("model and prompt are server-controlled. Only counters persist. Network and
         nature: ["Introverted"],
         growth: ["Witty"],
         details: "I like quiet dinners.",
+        pronouns: "she",
+        pleasures: ["A private garden"],
         name: "Private",
         evidence: "private receipt",
       })
@@ -152,7 +162,7 @@ test("embody rejects partial, repeated and obsolete scenes", async (t) => {
   const { env } = environment();
   const sample = {
     title: "Tomorrow",
-    morning: "First. ".repeat(80),
+    morning: "Today, [Name] wakes up. " + "First. ".repeat(80),
     afternoon: "Second. ".repeat(80),
   };
   const bad = [
@@ -167,4 +177,29 @@ test("embody rejects partial, repeated and obsolete scenes", async (t) => {
   );
   for (let i = 0; i < 3; i++)
     assert.equal((await post(env, "embody", { profile })).status, 502);
+});
+
+test("portrait checks catch old first-person responses, clichés and missing sections", async () => {
+  const { validWriting } = await import("../writing.mjs");
+  assert.ok(validWriting("build", portrait));
+  for (const patch of [
+    { bio: "I reach for my brighter jacket. ".repeat(8) },
+    { outlook: "[Name] takes up space. ".repeat(8) },
+    { secondTitle: "Work" },
+    { focus: "" },
+    { friction: null },
+  ])
+    assert.equal(validWriting("build", { ...portrait, ...patch }), false);
+});
+test("invalid pronouns and excessive personal details are refused before generation", async () => {
+  const { env } = environment();
+  for (const patch of [
+    { pronouns: "unknown" },
+    { pleasures: ["x".repeat(81)] },
+    { pleasures: Array(25).fill("day") },
+  ])
+    assert.equal(
+      (await post(env, "build", { ...profile, ...patch })).status,
+      400,
+    );
 });

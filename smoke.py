@@ -4,6 +4,14 @@ from playwright.sync_api import sync_playwright
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
 
+def portrait(text="Personal profile"):
+    return dict(bio="[Name] "+text+". "+"She enjoys her weekly classes. "*6,
+        outlook="She likes to meet new people. "*5,
+        social="She loves talking to friends. "*5,
+        focusTitle="Work",focus="She runs a design studio. "*5,
+        secondTitle="Love",second="She has a loving partner. "*5,
+        friction="She takes a moment before answering. "*5)
+
 class Handler(SimpleHTTPRequestHandler):
 
     def log_message(self, *a):
@@ -39,6 +47,8 @@ with sync_playwright() as pw:
     p.get_by_text('Introverted',exact=True).click()
     p.get_by_text('Witty',exact=True).click()
     p.fill('#nickname','Alex')
+    p.select_option('#pronouns','she')
+    p.get_by_role('button',name='Slow mornings').click()
     p.fill('#details','I meet friends after work.')
     click('more:growth')
     p.get_by_text('Assertive',exact=True).click()
@@ -51,11 +61,15 @@ with sync_playwright() as pw:
     shot('secondPortrait')
     click('swap')
     assert before==p.locator('.copy').first.inner_text()
-    click('line:ordinary')
-    p.fill('#line','I go swimming before work.')
+    click('line:outlook')
+    p.fill('#line','She goes swimming before work.')
     click('saveLine')
     click('accept')
-    assert 'swimming' in p.inner_text('main')
+    assert 'Meet Alex' in p.inner_text('main')
+    click('identity')
+    assert 'swimming' in p.inner_text('main') and 'How she thinks' in p.inner_text('main')
+    assert '[Name]' not in p.inner_text('main')
+    click('home')
     assert p.locator('nav button').count()==4
     shot('today')
     click('step')
@@ -65,7 +79,7 @@ with sync_playwright() as pw:
     assert p.locator('.chapter h2').all_text_contents()==['Morning','Afternoon','Evening']
     body=p.locator('.chapter .prose').all_inner_texts()
     assert len(set(body))==3 and all(len(part.split())>35 for part in body)
-    assert 'learning to dance' in body[0]
+    assert 'learning to dance' in body[0] and body[0].startswith('Today, Alex wakes up')
     p.evaluate('''() => {
       window.spoken=[];
       speechSynthesis.speak = u => {spoken.push(u.text); queueMicrotask(() => u.onend())};
@@ -84,12 +98,29 @@ with sync_playwright() as pw:
     click('step')
     click('skip')
     assert p.locator('.chapter .prose').all_inner_texts()==body
+    click('saveDay')
+    click('another')
+    click('skip')
+    assert p.locator('.chapter .prose').all_inner_texts()!=body
+    click('identity')
+    assert p.locator('.copy').first.inner_text()==before
+    click('line:friction')
+    p.fill('#line','An edited line.')
+    click('saveLine')
+    p.reload()
+    click('favourites')
+    click('openDay:0')
+    assert p.locator('.chapter .prose').all_inner_texts()==body
+    assert 'saveDay' not in p.inner_html('main')
+    click('identity')
+    assert 'An edited line.' in p.inner_text('main')
+    print('saved day and identity revisit after edit and reload passed')
     click('reset')
     click('topic:0')
     p.fill('#situation','personal situation')
     click('pull')
     shot('reset')
-    assert 'conversation' in p.inner_text('main')
+    assert 'Which part' in p.inner_text('main')
     click('receipts')
     p.fill('#receipt','My private moment')
     p.locator('#log button').click()
@@ -99,7 +130,7 @@ with sync_playwright() as pw:
         click('exportIdentity')
     exported=download.value.path().read_bytes()
     assert b'My private moment' not in exported
-    assert json.loads(exported)['profile']['ordinary']=='I go swimming before work.'
+    assert json.loads(exported)['profile']['outlook']=='She goes swimming before work.'
     click('close')
     p.evaluate('navigator.serviceWorker.ready.then(()=>true)')
     p.context.set_offline(True)
@@ -133,8 +164,8 @@ with sync_playwright() as pw:
         calls.append(data)
         if len(calls)>3:
             return route.fulfill(status=429,json={})
-        route.fulfill(json={'build':{'bio':'My bio','ordinary':'A walk','friction':'A pause','release':'No rush'},
-           'embody':{'title':'Today','morning':'My first part. '*24,'afternoon':'My second part. '*24,'evening':'My third part. '*24},
+        route.fulfill(json={'build':portrait(),
+           'embody':{'title':'Today','morning':'Today, [Name] wakes up. '+'The morning begins. '*24,'afternoon':'My second part. '*24,'evening':'My third part. '*24},
            'reset':{'ease':'Okay','thought':'My perspective','step':'Slow down'}}[data['kind']])
     p.route('**/api/*',mock)
     p.goto(url)
@@ -147,10 +178,10 @@ with sync_playwright() as pw:
     click('pull')
     p.get_by_text('My perspective').wait_for()
     assert len(calls)==3 and 'Private journal text' not in str(calls)
-    assert calls[-1]['data']['profile']['friction']=='A pause'
+    assert calls[-1]['data']['profile']['friction']==portrait()['friction'].strip()
     assert calls[1]['data']['profile']['nature']==['Introverted']
-    assert calls[1]['data']['profile']['bio']=='My bio'
-    assert calls[1]['data']['profile']['ordinary']=='A walk'
+    assert calls[1]['data']['profile']['bio']==portrait()['bio'].strip()
+    assert calls[1]['data']['profile']['outlook']==portrait()['outlook'].strip()
     assert 'focus' not in calls[1]['data']
     assert calls[1]['data']['profile']['growth']==['Quietly confident']
     click('home')
@@ -165,18 +196,18 @@ with sync_playwright() as pw:
     p=b.new_page(viewport={'width':360,'height':740},service_workers='block')
     p.on('pageerror',lambda e:errors.append(str(e)))
     p.set_default_timeout(4000)
-    p.add_init_script("""window.LanguageModel={availability:async()=> 'available',
+    p.add_init_script("window.portJSON="+json.dumps(json.dumps(portrait("On device result")))+";"+"""window.LanguageModel={availability:async()=> 'available',
         create:async opts=>({prompt:async (text,options)=>{
             window.record=JSON.parse(text);
             return JSON.stringify(options.responseConstraint.required.includes('evening')?
-              {title:'Dinner',morning:'I wake up early. '.repeat(18),afternoon:'I meet my friends. '.repeat(18),evening:'My evening scene. '.repeat(23)}:
-              {bio:'On device result',ordinary:'My day',friction:'I am okay',release:'It can wait'});
+              {title:'Dinner',morning:'Today, [Name] wakes up. '.repeat(21),afternoon:'They meet their friends. '.repeat(20),evening:'Their evening scene. '.repeat(26)}:
+              JSON.parse(window.portJSON));
             },destroy(){}})}""")
     p.clock.install()
     p.goto(url)
     for a in ['goal','details','nature','growth','build']:
         click(a)
-    p.get_by_text('On device result',exact=True).wait_for()
+    p.get_by_text('On device result',exact=False).wait_for()
     assert p.evaluate('record.nature[0]')=='Introverted'
     assert p.evaluate('record.growth[0]')=='Quietly confident'
     click('accept')
@@ -184,7 +215,7 @@ with sync_playwright() as pw:
     p.clock.fast_forward(7200)
     assert 'Look up' in p.inner_text('#cue')
     p.clock.fast_forward(5000)
-    p.get_by_text('My evening scene.',exact=False).wait_for()
+    p.get_by_text('Their evening scene.',exact=False).wait_for()
     assert not errors,errors
     print('simulated on-device model, personalised cues and timed transition passed')
 
@@ -198,7 +229,7 @@ with sync_playwright() as pw:
         requests.append(route.request.post_data_json)
         if len(requests)==1:
             return route.fulfill(status=502,json={'reason':'account'})
-        route.fulfill(json={'bio':'A different version','ordinary':'Everyday','friction':'Fine','release':'No rush'})
+        route.fulfill(json=portrait('A different version'))
     p.route('**/api/*',retry)
     p.goto(url)
     click('settings')
@@ -211,14 +242,16 @@ with sync_playwright() as pw:
     p.get_by_text('The AI service couldn’t authorise this request.').wait_for()
     assert 'swimming' in p.evaluate('JSON.stringify(localStorage)')
     click('build')
-    p.get_by_text('A different version',exact=True).wait_for()
+    p.get_by_text('A different version',exact=False).wait_for()
     assert 'A different version' not in p.evaluate('JSON.stringify(localStorage)')
     assert requests[1]['data']['previous']==json.loads(exported)['profile']['bio']
     assert 'Alex' not in str(requests)
+    assert requests[1]['data']['pronouns']=='she'
+    assert requests[1]['data']['pleasures']==['Slow mornings']
     click('accept')
     p.reload()
     click('identity')
-    p.get_by_text('A different version',exact=True).wait_for()
+    p.get_by_text('A different version',exact=False).wait_for()
     assert not errors,errors
     print('identity transfer, failed generation, AI retry, preview and save passed')
 
@@ -242,7 +275,7 @@ with sync_playwright() as pw:
     p.fill('#line','My own first version')
     click('saveLine')
     click('regenerate')
-    p.get_by_text('A different version',exact=True).wait_for()
+    p.get_by_text('A different version',exact=False).wait_for()
     assert requests[-1]['data']['previous']=='My own first version'
     assert requests[-1]['data']['nature']==['Introverted']
     click('swap')
@@ -251,3 +284,61 @@ with sync_playwright() as pw:
     assert 'My own first version' in p.evaluate('JSON.stringify(localStorage)')
     assert not errors,errors
     print('old-day invalidation, guided fallback and AI draft comparison passed')
+
+    p=b.new_page(viewport={'width':390,'height':844},service_workers='block')
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.set_default_timeout(5000)
+    legacyCalls=[]
+    def rewrite(route):
+        if route.request.url.endswith('status'):
+            return route.fulfill(json={'enabled':True,'provider':'OpenRouter'})
+        data=route.request.post_data_json
+        legacyCalls.append(data)
+        if data['kind']=='build':
+            return route.fulfill(json=portrait("Enjoys a long lunch"))
+        if len(legacyCalls)>3:
+            return route.fulfill(status=429,json={})
+        route.fulfill(json={'title': 'Friday by the sea' if len(legacyCalls)==2 else 'Lunch at home',
+            'morning':'Today, [Name] wakes up in her room. '+'She looks out across the garden. '*12,
+            'afternoon':'[Name] meets a friend for lunch. '*12,
+            'evening':'She tells her partner about the trip. '*12})
+    p.route('**/api/*',rewrite)
+    p.goto(url)
+    p.evaluate("""()=>localStorage.setItem('alter-future-1',JSON.stringify({
+      profile:{name:'miya',ai:true,version:4,goals:['Financial freedom','A loving partner'],nature:['Introverted'],growth:['Magnetic'],details:'A private garden',bio:'I reach for the brighter jacket.',ordinary:'An old day',friction:'A little quiet',release:'Waiting'},
+      days:[],saved:[],evidence:[{date:'2026-12-28',text:'A private receipt'}]}))""")
+    p.reload()
+    p.locator('main [data-do=identity]').click()
+    p.select_option('#pronouns','she')
+    shot('upgrade')
+    click('rewrite')
+    p.get_by_text('How she thinks').wait_for()
+    assert 'brighter jacket' in p.evaluate("localStorage.getItem('alter-future-1')")
+    click('accept')
+    click('step')
+    click('skip')
+    p.locator('.chapter.morning').wait_for()
+    assert 'Today, Miya wakes up' in p.inner_text('main')
+    assert legacyCalls[1]['data']['profile']['pronouns']=='she'
+    assert legacyCalls[1]['data']['profile']['focusTitle']=='Work'
+    assert 'miya' not in str(legacyCalls).lower()
+    assert 'private receipt' not in str(legacyCalls)
+    click('saveDay')
+    click('another')
+    click('skip')
+    p.get_by_text('Lunch at home',exact=True).wait_for()
+    assert legacyCalls[2]['data']['lastTitle']=='Friday by the sea'
+    click('another')
+    p.get_by_text('Lunch at home',exact=True).wait_for()
+    p.locator('main [data-do=identity]').first.click()
+    assert 'Meet Miya' in p.inner_text('main')
+    click('home')
+    click('favourites')
+    click('openDay:0')
+    assert 'Friday by the sea' in p.inner_text('main') and len(legacyCalls)==4
+    p.once("dialog",lambda dialog:dialog.accept())
+    click('unfavourite:0')
+    assert 'Friday by the sea' not in p.inner_text('main')
+    assert 'A private receipt' in p.evaluate("localStorage.getItem('alter-future-1')")
+    assert not errors,errors
+    print('legacy AI profile upgrade, name, pronouns, new day, quota failure, cached replay and removal passed')

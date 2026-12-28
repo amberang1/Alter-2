@@ -10,6 +10,7 @@ const empty = () => ({
   saved: [],
   evidence: [],
   scene: null,
+  favourites: [],
   localOnly: false,
 });
 let state = empty();
@@ -19,6 +20,7 @@ try {
 } catch {
   $("#warning").hidden = false;
 }
+if (!Array.isArray(state.favourites)) state.favourites = [];
 function persist() {
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
@@ -201,7 +203,7 @@ function speak() {
 
 function upgrade() {
   const p = state.profile;
-  if (!p || p.version === 4) return;
+  if (!p || p.version >= 4) return;
   p.nature = p.nature || (p.vibe === "Warm" ? ["Warm"] : []);
   p.growth = p.growth || (Object.hasOwn(qualities, p.vibe) ? [p.vibe] : []);
   if (!p.ordinary) p.ordinary = p.details || profileWords(p).ordinary;
@@ -217,6 +219,8 @@ function startEdit(openBuilder = true) {
   const p = state.profile;
   draft = {
     name: p?.name || "",
+    pronouns: p?.pronouns || "they",
+    pleasures: [...(p?.pleasures || [])],
     goals: [...(p?.goals || [])],
     nature: [...(p?.nature || [])],
     growth: [...(p?.growth || [])],
@@ -296,6 +300,71 @@ function traitGroup(id, label, collection) {
     "tight",
   );
 }
+const pleasures = [
+  "Slow mornings",
+  "A spacious home",
+  "Luxury hotels",
+  "Overseas trips",
+  "Designer clothes",
+  "Romantic dinners",
+  "A thriving business",
+  "Pilates and spa days",
+  "Close friends",
+  "A private garden",
+  "Living by the sea",
+  "Flexible work hours",
+  "Being spoiled by my partner",
+  "Feeling attractive and desired",
+  "Family time",
+  "Creative freedom",
+  "Spontaneous adventures",
+  "Supporting my loved ones",
+];
+function pronounInput(p) {
+  return (
+    '<label>Pronouns for this identity<select id="pronouns">' +
+    [
+      ["they", "They / them"],
+      ["she", "She / her"],
+      ["he", "He / him"],
+    ]
+      .map(
+        ([key, label]) =>
+          '<option value="' +
+          key +
+          '" ' +
+          ((p.pronouns || "they") === key ? "selected" : "") +
+          ">" +
+          label +
+          "</option>",
+      )
+      .join("") +
+    "</select></label>"
+  );
+}
+function nameFor(p) {
+  const name = p.name?.trim() || "";
+  return /^[a-z]+$/.test(name) ? name[0].toUpperCase() + name.slice(1) : name;
+}
+function hideName(text, p) {
+  if (!text || !nameFor(p)) return text;
+  const escaped = nameFor(p).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return text.replace(
+    new RegExp("(?<![\\p{L}\\p{N}])" + escaped + "(?![\\p{L}\\p{N}])", "giu"),
+    "[Name]",
+  );
+}
+function personalise(text, p) {
+  const name = nameFor(p);
+  return (text || "").replace(
+    /\[Name\]/gi,
+    (_, i) =>
+      name ||
+      (!i || /[.!?]\s*$/.test(text.slice(0, i))
+        ? "Your future self"
+        : "your future self"),
+  );
+}
 function details() {
   if ($("#add")) addGoal();
   if (!draft.goals.length) return notify("Pick a dream to start.");
@@ -308,15 +377,39 @@ function details() {
       ) +
       traitGroup("nature", "What’s already part of you?", familiar) +
       traitGroup("growth", "What would you like to bring out?", qualities) +
-      '<label>First name or nickname (optional)<input id="nickname" maxlength="40" placeholder="What do you go by?" value="' +
+      '<label>Identity name or nickname (optional)<input id="nickname" maxlength="40" placeholder="What should we call your future self?" value="' +
       esc(draft.name) +
       '"></label>' +
+      pronounInput(draft) +
+      stack(
+        "<h3>What would you love about this life?</h3>" +
+          small("Optional · Choose the details you want to see in your day.") +
+          '<div class="row wrap">' +
+          [...new Set([...draft.pleasures, ...pleasures])]
+            .slice(0, 6)
+            .map((s) => chip(s, "pleasure", draft.pleasures.includes(s)))
+            .join("") +
+          btn(
+            "More +",
+            "more:pleasureList",
+            "chip expand",
+            'aria-expanded="false" aria-controls="pleasureList"',
+          ) +
+          "</div>" +
+          '<div id="pleasureList" class="row wrap" hidden>' +
+          [...new Set([...draft.pleasures, ...pleasures])]
+            .slice(6)
+            .map((s) => chip(s, "pleasure", draft.pleasures.includes(s)))
+            .join("") +
+          "</div>",
+        "tight",
+      ) +
       area(
         "details",
-        "What would feel normal in this life? (optional)",
-        "" + draft.details,
-        "I’d love to have friends over for dinner without worrying about whether they’re having a good time.",
-        800,
+        "Add your own details (optional)",
+        draft.details,
+        "I’d love to have a sunny bedroom overlooking a garden, wear silk pyjamas and spend Fridays painting.",
+        2000,
       ) +
       (draft.ordinaryAnswer || draft.frictionAnswer
         ? "<details><summary>Your earlier answers</summary>" +
@@ -345,6 +438,7 @@ function details() {
   );
   for (const k of ["details", "ordinaryAnswer", "frictionAnswer"])
     if ($("#" + k)) $("#" + k).oninput = (e) => (draft[k] = e.target.value);
+  $("#pronouns").onchange = (e) => (draft.pronouns = e.target.value);
   $("#nickname").oninput = (e) => (draft.name = e.target.value.trim());
 }
 function build(regenerating = false) {
@@ -365,11 +459,16 @@ function build(regenerating = false) {
       nature,
       growth,
       details: notes,
+      pronouns: draft.pronouns,
+      pleasures: draft.pleasures,
       ordinaryAnswer,
       frictionAnswer,
-      previous: prior ? prior.bio.slice(0, 2000) : draft.previous,
+      previous: hideName(prior ? prior.bio : draft.previous, draft)?.slice(
+        0,
+        2000,
+      ),
     },
-    () => (prior ? nextPortrait(draft, prior, attempt) : profileWords(draft)),
+    () => guidedPortrait(draft, attempt, prior?.bio || draft.previous),
     (r) => {
       if (prior && prior.bio.trim() === r.bio.trim()) {
         identity(true);
@@ -379,7 +478,9 @@ function build(regenerating = false) {
       alternate = prior;
       otherVersion = version;
       latestVersion = version = attempt;
-      preview = { ...draft, ...r, version: 4 };
+      preview = { ...draft, ...r, version: 5 };
+      delete preview.ordinary;
+      delete preview.release;
       delete preview.previous;
       identity(true);
     },
@@ -391,12 +492,29 @@ function build(regenerating = false) {
     prior ? "regenerate" : "build",
   );
 }
-const fieldLabels = {
+const legacyLabels = {
   bio: "Who I am",
   ordinary: "An ordinary day",
   friction: "What I trust",
   release: "What I’ve stopped doing",
 };
+function labels(p) {
+  if (p.version !== 5) return legacyLabels;
+  const subject =
+    p.pronouns === "he" ? "he" : p.pronouns === "she" ? "she" : "they";
+  const suffix = subject === "they" ? "" : "s";
+  return {
+    bio: "Personality",
+    outlook: "How " + subject + " think" + suffix,
+    social: "How " + subject + " relate" + suffix + " to people",
+    focus: p.focusTitle,
+    second: p.secondTitle,
+    friction: "How " + subject + " handle" + suffix + " difficult days",
+  };
+}
+function meet(p) {
+  return nameFor(p) ? "Meet " + nameFor(p) : "My identity";
+}
 function tags(p) {
   return (
     [...new Set([...(p.nature || []), ...(p.growth || [])])].join(" · ") ||
@@ -409,7 +527,7 @@ function identity(review = false) {
   show(
     title(
       review ? "Identity preview" : "My identity",
-      p.name ? "Meet " + p.name + "." : "This is me.",
+      nameFor(p) ? meet(p) + "." : "My future self.",
     ) +
       (review
         ? '<div class="row previewBar">' +
@@ -424,27 +542,35 @@ function identity(review = false) {
         : small(
             p.ai ? p.source || "AI" : "Guided · Made from saved examples",
           )) +
-      (!review && !p.ai && online()
-        ? btn("Rewrite with AI", "rewrite", "primary") +
-          small(
-            "Preview a new version using your answers and current description. Nothing changes until you save it.",
-          ) +
-          disclosure("build")
+      (!review && p.version !== 5
+        ? panel(
+            kicker("New identity format") +
+              small(
+                "Turn your answers into a profile of how you think, what you love and how you handle things. Preview it before replacing this version.",
+              ) +
+              pronounInput(p) +
+              btn(
+                online() ? "Rewrite with AI" : "Preview new profile",
+                "rewrite",
+                "primary",
+              ) +
+              disclosure("build"),
+          )
         : "") +
-      Object.entries(fieldLabels)
+      Object.entries(labels(p))
         .map(([k, label]) =>
           stack(
             '<div class="row"><h3>' +
-              label +
+              esc(personalise(label, p)) +
               "</h3>" +
               btn(
                 "Edit",
                 "line:" + k,
                 "text",
-                'aria-label="Edit ' + label + '"',
+                'aria-label="Edit ' + esc(label) + '"',
               ) +
               '</div><p class="copy">' +
-              esc(p[k]) +
+              esc(personalise(p[k], p)) +
               "</p>",
             "split tight",
           ),
@@ -453,6 +579,7 @@ function identity(review = false) {
       "<details><summary>My choices</summary>" +
       small(p.goals.join(" · ")) +
       small(tags(p)) +
+      small((p.pleasures || []).join(" · ")) +
       (p.details ? prose(p.details) : "") +
       "</details>" +
       (review
@@ -465,8 +592,17 @@ function identity(review = false) {
             ? btn("Keep my current identity", "identity", "text")
             : "")
         : btn("Embody this identity", "step", "primary") +
+          (p.version === 5
+            ? btn(
+                online() ? "Rewrite with AI" : "Regenerate identity",
+                "rewrite",
+              )
+            : "") +
           btn("Edit dreams and personality", "edit") +
-          (online() && p.ai ? disclosure("embody") : "")),
+          (state.favourites.length
+            ? btn("Saved days", "favourites", "text")
+            : "") +
+          (online() ? disclosure("embody") : "")),
     review ? "setup" : "identity",
   );
 }
@@ -475,9 +611,15 @@ function editLine(k) {
     p = review ? preview : state.profile;
   dialog.innerHTML = stack(
     '<h2 id="settingLabel">' +
-      fieldLabels[k] +
+      esc(personalise(labels(p)[k], p)) +
       "</h2>" +
-      area("line", "Your words", p[k], "", Math.max(2000, p[k].length)) +
+      area(
+        "line",
+        "Your words",
+        personalise(p[k], p),
+        "",
+        Math.max(2000, p[k].length),
+      ) +
       '<div class="row actions">' +
       btn("Cancel", "close") +
       btn("Save", "saveLine", "primary") +
@@ -485,7 +627,10 @@ function editLine(k) {
   );
   dialog.showModal();
   $("[data-do=saveLine]").onclick = () => {
-    const val = $("#line").value.trim();
+    let val = $("#line").value.trim();
+    if (p.version === 5) val = hideName(val, p);
+    if (val.length > Math.max(2000, p[k].length))
+      return notify("Please shorten this section.");
     if (!val) {
       $("#line").focus();
       return;
@@ -509,7 +654,8 @@ const periods = [
 function hasDay(date) {
   const saved = state.scene;
   return (
-    saved?.date === date &&
+    saved?.format === 2 &&
+    saved.date === date &&
     periods.every(
       ([key]) => typeof saved[key] === "string" && saved[key].trim(),
     ) &&
@@ -532,15 +678,17 @@ function home() {
     kicker(date) +
     "<h1>Good " +
     greet +
-    (p.name ? ",<br><em>" + esc(p.name) + "</em>" : "") +
+    (nameFor(p) ? ",<br><em>" + esc(nameFor(p)) + "</em>" : "") +
     ".</h1>" +
     "<p>" +
     (done
-      ? "Spend another moment in the day you imagined."
+      ? "Revisit today’s story, or imagine another day."
       : "Picture a day in your future life, from morning to evening.") +
     "</p>" +
     btn(
-      icon("sun") + "Embody this identity" + icon("arrow"),
+      icon("sun") +
+        (done ? "Revisit today’s story" : "Embody this identity") +
+        icon("arrow"),
       "step",
       "primary",
     ) +
@@ -548,10 +696,31 @@ function home() {
   show(
     left +
       stack(
-        panel(
-          kicker(tags(p)) + '<p class="quote">' + esc(p.ordinary) + "</p>",
-        ) +
-          '<div class="list">' +
+        '<div class="list">' +
+          item(
+            "identity",
+            meet(p),
+            "Revisit your personality, beliefs and choices.",
+            "identity",
+          ) +
+          (state.favourites.length
+            ? item(
+                "journal",
+                "Saved days",
+                state.favourites.length === 1
+                  ? "1 favourite"
+                  : state.favourites.length + " favourites",
+                "favourites",
+              )
+            : "") +
+          (done
+            ? item(
+                "refresh",
+                "Embody another day",
+                "Imagine a different day with this identity.",
+                "another",
+              )
+            : "") +
           item(
             "heart",
             "Pull Me Back",
@@ -564,14 +733,8 @@ function home() {
             "Save one thing you did differently.",
             "receipts",
           ) +
-          item(
-            "identity",
-            "My identity",
-            "Read or edit your identity.",
-            "identity",
-          ) +
           "</div>" +
-          (done ? "" : disclosure("embody")),
+          disclosure("embody"),
       ),
     "home",
     "duo",
@@ -583,10 +746,10 @@ function endRitual() {
   for (const id of ritual.timers) clearTimeout(id);
   ritual = null;
 }
-function step() {
+function step(fresh = false) {
   const p = state.profile,
     date = day();
-  const hasScene = hasDay(date);
+  const hasScene = !fresh && hasDay(date);
   const word =
     (p.growth?.length ? p.growth[dayNumber() % p.growth.length] : null) ||
     p.nature?.[0] ||
@@ -640,12 +803,34 @@ function step() {
       "embody",
       {
         profile: cleanProfile(p),
-        lastTitle: state.scene?.title?.slice(0, 160) || "",
+        lastTitle: hideName(state.scene?.title, p)?.slice(0, 160) || "",
       },
-      () => guidedDay(p),
+      () => guidedDay(p, dayNumber(), state.scene?.title),
       (r) => {
         if (ritual !== flow) return;
-        state.scene = { ...r, date, useGuided: !!r.unavailable };
+        const scene = {
+          ...r,
+          date,
+          format: 2,
+          identity: nameFor(p),
+          useGuided: !!r.unavailable,
+        };
+        for (const key of ["title", "morning", "afternoon", "evening"])
+          scene[key] = personalise(scene[key], p);
+        if (
+          fresh &&
+          state.scene?.format === 2 &&
+          (r.unavailable || scene.title === state.scene.title)
+        ) {
+          reading();
+          notify(
+            r.unavailable
+              ? "Couldn’t write a new day. Your last one is still here."
+              : "That day was too similar. Your last one is still here.",
+          );
+          return;
+        }
+        state.scene = scene;
         persist();
         flow.ready = true;
         if (flow.done) reading();
@@ -661,24 +846,68 @@ function skipRitual() {
   $("#cue").textContent = "Writing your day…";
   $("[data-do=skip]").hidden = true;
 }
-function reading() {
-  const m = state.scene;
+function savedDays() {
+  show(
+    back() +
+      title(
+        "Embody",
+        "Saved days",
+        "Your favourites are saved in this browser.",
+      ) +
+      (state.favourites.length
+        ? '<div class="list">' +
+          state.favourites
+            .map((d, i) =>
+              item(
+                "heart",
+                d.title,
+                [d.identity, nice(d.date)].filter(Boolean).join(" · "),
+                "openDay:" + i,
+              ),
+            )
+            .join("") +
+          "</div>"
+        : small("Tap Save this day at the end of a story to keep it here.")) +
+      btn("Revisit my identity", "identity"),
+    "home",
+    "read",
+  );
+}
+function favouriteIndex(m) {
+  return state.favourites.findIndex(
+    (d) => d.title === m.title && periods.every(([k]) => d[k] === m[k]),
+  );
+}
+function reading(index = -1) {
+  const saved = index >= 0;
+  const m = saved ? state.favourites[index] : state.scene;
+  if (!m) return home();
+  const fav = favouriteIndex(m);
   const count = periods.reduce((n, [key]) => n + m[key].split(/\s+/).length, 0);
   show(
     '<div class="row">' +
-      btn("← Back", "home", "text") +
+      btn(
+        saved ? "← Saved days" : "← Back",
+        saved ? "favourites" : "home",
+        "text",
+      ) +
       listen() +
       "</div>" +
       '<div class="banner dayBanner"></div>' +
       kicker(
-        "A day in my life · " +
+        (saved
+          ? nice(m.date)
+          : m.identity
+            ? "A day with " + m.identity
+            : "A day in my future life") +
+          " · " +
           Math.max(1, Math.ceil(count / 180)) +
           " min read",
       ) +
       '<h1 class="dayTitle">' +
       esc(m.title) +
       "</h1>" +
-      (m.unavailable
+      (!saved && m.unavailable
         ? small(
             "AI couldn’t finish your day. This guided version uses saved examples.",
           ) + (online() ? btn("Try AI again", "retryDay", "text") : "")
@@ -697,7 +926,19 @@ function reading() {
         )
         .join("") +
       small(m.ai ? m.source || "AI" : "Guided · Made from saved examples") +
-      btn("Take this with me", "home", "primary"),
+      btn(
+        icon("heart") +
+          (fav === -1 ? "Save this day" : "Saved · View favourites"),
+        fav === -1 ? "saveDay" : "favourites",
+      ) +
+      btn("Revisit my identity", "identity") +
+      (saved && m.identity !== nameFor(state.profile)
+        ? btn("Back to my current identity", "home", "primary")
+        : btn("Embody another day", "another", "primary")) +
+      (saved
+        ? btn("Remove from favourites", "unfavourite:" + index, "text")
+        : "") +
+      (online() ? disclosure("embody") : ""),
     "home",
     "read dayPage",
   );
@@ -797,13 +1038,35 @@ function receipts() {
   };
 }
 function transferProfile(p) {
-  const copy = { version: 4, ai: p.ai === true };
+  const copy = {
+    version: p.version === 5 ? 5 : 4,
+    ai: p.ai === true,
+    pronouns: p.pronouns || "they",
+    pleasures: p.pleasures || [],
+  };
+  if (
+    !["she", "he", "they"].includes(copy.pronouns) ||
+    !Array.isArray(copy.pleasures) ||
+    copy.pleasures.length > 24 ||
+    copy.pleasures.some(
+      (x) => typeof x !== "string" || !x.trim() || x.length > 80,
+    )
+  )
+    throw Error();
   if (copy.ai) copy.source = "Imported AI";
   for (const [key, max] of Object.entries({
     name: 40,
     bio: 6000,
-    ordinary: 2000,
-    release: 2000,
+    ...(copy.version === 5
+      ? {
+          outlook: 2000,
+          social: 2000,
+          focus: 2000,
+          focusTitle: 60,
+          second: 2000,
+          secondTitle: 60,
+        }
+      : { ordinary: 2000, release: 2000 }),
     friction: 2000,
     details: 2000,
     ordinaryAnswer: 2000,
@@ -813,7 +1076,8 @@ function transferProfile(p) {
     if (
       typeof value !== "string" ||
       value.length > max ||
-      (Object.hasOwn(fieldLabels, key) && !value.trim())
+      ((Object.hasOwn(labels(copy), key) || key.endsWith("Title")) &&
+        !value.trim())
     )
       throw Error();
     copy[key] = value;
@@ -859,18 +1123,18 @@ function settings() {
             "Guided mode is available without an account. Your entries stay in this browser.",
           )) +
       (state.profile
-        ? '<label>First name (optional)<input id="name" maxlength="40" value="' +
+        ? '<label>Identity name (optional)<input id="name" maxlength="40" value="' +
           esc(state.profile.name) +
           '"></label>'
         : "") +
       small(
-        "Your identity, your imagined day and receipts are saved on this device. Clearing browser data removes them. Audio uses your browser’s available voices.",
+        "Your identity, your imagined days and receipts are saved on this device. Clearing browser data removes them. Audio uses your browser’s available voices.",
       ) +
       (state.profile ? btn("Export identity", "exportIdentity") : "") +
       btn("Import identity", "importIdentity") +
       '<input type="file" id="importFile" accept=".json,application/json" hidden>' +
       small(
-        "Move your identity and answers between browsers. Keep the file private. Receipts stay here.",
+        "Move your identity and answers between browsers. Keep the file private. Saved days and receipts stay here.",
       ) +
       (state.saved.length
         ? "<details><summary>Previous saved scenes (" +
@@ -901,7 +1165,16 @@ function settings() {
   dialog.showModal();
 }
 function closeSettings() {
-  if ($("#name") && state.profile) state.profile.name = $("#name").value.trim();
+  if (
+    $("#name") &&
+    state.profile &&
+    state.profile.name !== $("#name").value.trim()
+  ) {
+    state.profile.name = $("#name").value.trim();
+    state.scene = null;
+    if ($(".dayPage") && !main.querySelector('[data-do^="unfavourite"]'))
+      home();
+  }
   if ($("#aiSwitch")) state.localOnly = !$("#aiSwitch").checked;
   persist();
   dialog.close();
@@ -933,7 +1206,11 @@ document.addEventListener("click", (e) => {
       identity();
       break;
     case "edit":
-      startEdit();
+      {
+        const pronouns = $("#pronouns")?.value;
+        startEdit();
+        if (pronouns) draft.pronouns = pronouns;
+      }
       break;
     case "choose":
       choose();
@@ -946,6 +1223,15 @@ document.addEventListener("click", (e) => {
       box.hidden = !box.hidden;
       b.textContent = box.hidden ? "More +" : "Less −";
       b.setAttribute("aria-expanded", String(!box.hidden));
+      break;
+    }
+    case "pleasure": {
+      const value = b.textContent;
+      const on = draft.pleasures.includes(value);
+      draft.pleasures = on
+        ? draft.pleasures.filter((s) => s !== value)
+        : [...draft.pleasures, value];
+      b.setAttribute("aria-pressed", String(!on));
       break;
     }
     case "growth":
@@ -977,6 +1263,7 @@ document.addEventListener("click", (e) => {
       break;
     case "rewrite":
       startEdit(false);
+      if ($("#pronouns")) draft.pronouns = $("#pronouns").value;
       draft.previous = state.profile.bio.slice(0, 2000);
       build();
       break;
@@ -1002,9 +1289,33 @@ document.addEventListener("click", (e) => {
       home();
       break;
     case "retryDay":
-      state.scene.useGuided = false;
-      step();
-      skipRitual();
+      step(true);
+      if (ritual) skipRitual();
+      break;
+    case "another":
+      step(true);
+      break;
+    case "saveDay":
+      if (state.scene && favouriteIndex(state.scene) < 0) {
+        state.favourites.unshift({ ...state.scene });
+        persist();
+        b.dataset.do = "favourites";
+        b.innerHTML = icon("heart") + "Saved · View favourites";
+        if ($("#warning").hidden) notify("Saved to your favourite days.");
+      }
+      break;
+    case "favourites":
+      savedDays();
+      break;
+    case "openDay":
+      reading(Number(n));
+      break;
+    case "unfavourite":
+      if (confirm("Remove this day from favourites?")) {
+        state.favourites.splice(Number(n), 1);
+        persist();
+        savedDays();
+      }
       break;
     case "step":
       step();
