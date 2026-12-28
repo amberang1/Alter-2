@@ -2,7 +2,7 @@ import { tasks, systemFor } from "../writing.mjs";
 const routes = {
   openrouter: [
     "https://openrouter.ai/api/v1/chat/completions",
-    "google/gemini-3.5-flash-lite",
+    "google/gemini-3.8-flash",
     "OpenRouter",
   ],
   nano: [
@@ -12,7 +12,7 @@ const routes = {
   ],
   gemini: [
     "https://generativelanguage.googleapis.com/v1beta/models/",
-    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
     "Gemini",
   ],
 };
@@ -92,6 +92,8 @@ async function generate(env, kind, input) {
   const { keys } = tasks[kind];
   const system = systemFor(kind);
   const native = env.PROVIDER === "gemini";
+  const flash38 =
+    model === "google/gemini-3.8-flash" || model === "gemini-3.8-flash";
   const endpoint = native
     ? base + encodeURIComponent(model) + ":generateContent"
     : base;
@@ -105,7 +107,8 @@ async function generate(env, kind, input) {
         contents: [{ parts: [{ text }] }],
         generationConfig: {
           responseMimeType: "application/json",
-          maxOutputTokens: 1100,
+          maxOutputTokens: flash38 ? 2048 : 1100,
+          ...(flash38 ? { thinkingConfig: { thinkingLevel: "low" } } : {}),
         },
       }
     : {
@@ -114,7 +117,8 @@ async function generate(env, kind, input) {
           { role: "system", content: system },
           { role: "user", content: text },
         ],
-        max_tokens: 1100,
+        max_tokens: flash38 ? 2048 : 1100,
+        ...(flash38 ? { reasoning: { effort: "low" } } : {}),
         response_format: { type: "json_object" },
         stream: false,
       };
@@ -206,6 +210,7 @@ export default {
       return reply({
         enabled,
         provider: enabled ? routes[env.PROVIDER][2] : "",
+        model: enabled ? env.MODEL || routes[env.PROVIDER][1] : "",
       });
     if (url.pathname !== "/api/write" || request.method !== "POST")
       return reply({}, 404);

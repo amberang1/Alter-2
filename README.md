@@ -14,10 +14,10 @@ GitHub Pages can use an already available English browser LanguageModel. It neve
 1. Create a dedicated [OpenRouter key](https://openrouter.ai/settings/keys) and give it a small credit limit before you test. Keep it private.
 2. [Import the existing repository](https://vercel.com/new/import) from GitHub. Choose `amberang1/Alter-2`, the repository root and the Other framework preset. The included `vercel.json` builds the browser files into `dist` and exposes the functions in `api/`.
 3. Under the project's Environment Variables, add `OPENROUTER_API_KEY` as a Secret for Production. Deploy. If you created the project first, redeploy after saving the secret. Don't add a public prefix. No user has to supply their own key.
-4. Open the new Vercel URL. Check `/api/status` for `enabled: true` and `OpenRouter`. This only checks configuration. Generate a test identity and look for **AI · OpenRouter** on the preview to confirm a real response. If generation fails, check the key, its credit limit and the model before retrying.
+4. Open the new Vercel URL. Check `/api/status` for `enabled: true`, `OpenRouter`, and `google/gemini-3.8-flash`. This only checks configuration. Generate a test identity and look for **AI · OpenRouter** on the preview to confirm a real response. If generation fails, check the key, its credit limit and the model before retrying.
 5. To bring over an existing identity, use Settings → Export identity on GitHub Pages and Settings → Import identity on Vercel. The private file includes your profile text and answers. Your receipts stay in the original browser. Choose **Rewrite with AI** on a guided profile to preview new writing before replacing the saved version.
 
-Use just one key. Vercel also recognises `GEMINI_API_KEY` and `NANOGPT_API_KEY` or an `ALTER_AI_KEY` paired with `ALTER_PROVIDER` set to `openrouter`, `gemini` or `nano`. The optional `ALTER_MODEL` overrides the selected provider's default model. Use a model that supports JSON output.
+The default OpenRouter model is Gemini 3.8 Flash (`google/gemini-3.8-flash`). Direct Gemini uses `gemini-3.8-flash`. Use just one key. Vercel also recognises `GEMINI_API_KEY` and `NANOGPT_API_KEY` or an `ALTER_AI_KEY` paired with `ALTER_PROVIDER` set to `openrouter`, `gemini` or `nano`. The optional `ALTER_MODEL` overrides the selected provider's default model. Use a model that supports JSON output.
 
 The Vercel limits of 100 requests a day and 8 per network address apply separately to each running function instance. Counts reset on cold starts. Set the provider credit limit to control total model spending. For a public launch use shared rate limiting or the Cloudflare deployment below.
 
@@ -29,7 +29,7 @@ Use the Worker URL for the AI-enabled app. GitHub Pages cannot run the backend. 
 
 1. Choose your Cloudflare account. The Worker serves the app and API together. The Durable Object binding for usage limits is declared in `wrangler.jsonc`.
 2. Set **ALTER_AI_KEY** as a Worker secret. Use a separate restricted key with a provider spending cap. Avoid pasting it into source code, chat, regular environment variables or GitHub Pages. If setup doesn't prompt, add the secret in the Worker's Settings under Variables and Secrets, then deploy.
-3. The default **PROVIDER** is `openrouter` using `google/gemini-3.5-flash-lite`. Other options are `gemini` and `nano`. Match the key to the provider. To override the server's model set **MODEL** to a chat model that accepts JSON responses. Keep environment settings in sync with Wrangler configuration on future deployments.
+3. The default **PROVIDER** is `openrouter` using `google/gemini-3.8-flash`. Other options are `gemini` and `nano`. Match the key to the provider. To override the server's model set **MODEL** to a chat model that accepts JSON responses. Keep environment settings in sync with Wrangler configuration on future deployments.
 4. Visit `/api/status` on the Worker. Enabled means a secret and usage binding are present. Create one test identity to verify the provider accepts the key and model. Guided mode remains available if generation fails or is disabled.
 
 For CLI deployment run `npm install`, `npm run deploy` and `npx wrangler secret put ALTER_AI_KEY` in an authenticated Cloudflare account. The last command prompts privately.

@@ -79,7 +79,9 @@ test("model and prompt are server-controlled. Only counters persist. Network and
   t.mock.method(globalThis, "fetch", async (url, opts) => {
     assert.equal(url, "https://openrouter.ai/api/v1/chat/completions");
     const payload = JSON.parse(opts.body);
-    assert.equal(payload.model, "google/gemini-3.5-flash-lite");
+    assert.equal(payload.model, "google/gemini-3.8-flash");
+    assert.equal(payload.reasoning.effort, "low");
+    assert.equal(payload.max_tokens, 2048);
     assert.ok(!opts.body.includes("private receipt"));
     if (calls === 0) {
       const d = JSON.parse(payload.messages[1].content);

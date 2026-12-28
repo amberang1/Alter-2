@@ -34,6 +34,7 @@ test("Vercel handlers keep credentials server-side and work with a single key", 
   assert.deepEqual(await (await handle(status(), {})).json(), {
     enabled: false,
     provider: "",
+    model: "",
   });
   assert.equal((await handle(write(), {})).status, 503);
   assert.equal(
@@ -48,7 +49,15 @@ test("Vercel handlers keep credentials server-side and work with a single key", 
   })) {
     assert.deepEqual(
       await (await handle(status(), { [key]: "server-secret" })).json(),
-      { enabled: true, provider },
+      {
+        enabled: true,
+        provider,
+        model: {
+          OpenRouter: "google/gemini-3.8-flash",
+          Gemini: "gemini-3.8-flash",
+          NanoGPT: "z-ai/glm-5.3",
+        }[provider],
+      },
     );
   }
   const take = limiter();
@@ -64,6 +73,8 @@ test("Vercel handlers keep credentials server-side and work with a single key", 
     assert.equal(url, "https://openrouter.ai/api/v1/chat/completions");
     assert.equal(options.headers.Authorization, "Bearer server-secret");
     const payload = JSON.parse(options.body);
+    assert.equal(payload.model, "google/gemini-3.8-flash");
+    assert.equal(payload.reasoning.effort, "low");
     const data = JSON.parse(payload.messages[1].content);
     assert.deepEqual(data.growth, ["Witty"]);
     assert.equal(data.details, "I volunteer.");
@@ -95,4 +106,46 @@ test("Vercel returns only a safe reason for a rejected provider key", async (t) 
   const r = await handle(write(), { ALTER_AI_KEY: "server-secret" }, limiter());
   assert.equal(r.status, 502);
   assert.deepEqual(await r.json(), { reason: "account" });
+});
+
+test("direct Gemini uses 3.8 Flash with structured output and low thinking", async (t) => {
+  const result = {
+    bio: "New identity",
+    ordinary: "Every day",
+    friction: "What I trust",
+    release: "An old habit",
+  };
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(
+      url,
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+    );
+    assert.equal(options.headers["x-goog-api-key"], "server-secret");
+    const config = JSON.parse(options.body).generationConfig;
+    assert.equal(config.responseMimeType, "application/json");
+    assert.equal(config.thinkingConfig.thinkingLevel, "low");
+    return Response.json({
+      candidates: [
+        {
+          content: {
+            parts: [
+              { thought: true, text: "private" },
+              { text: JSON.stringify(result) },
+            ],
+          },
+        },
+      ],
+    });
+  });
+  const r = await handle(write(), { GEMINI_API_KEY: "server-secret" }, limiter());
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), result);
+});
+
+test("an explicit server model override is still respected", async () => {
+  const r = await handle(status(), {
+    OPENROUTER_API_KEY: "server-secret",
+    ALTER_MODEL: "override/model",
+  });
+  assert.equal((await r.json()).model, "override/model");
 });
