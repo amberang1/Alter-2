@@ -1,4 +1,4 @@
-const CACHE = "alter2-shell-v6";
+const CACHE = "alter2-shell-v7";
 const SHELL = [
   "./",
   "./index.html",
@@ -40,6 +40,7 @@ self.addEventListener("fetch", (e) => {
   if (
     e.request.method !== "GET" ||
     u.origin !== self.location.origin ||
+    u.pathname.includes("/api/") ||
     !u.pathname.startsWith(new URL(self.registration.scope).pathname)
   )
     return;

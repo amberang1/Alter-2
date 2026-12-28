@@ -483,3 +483,62 @@ summary {
 #ending {
   scroll-margin-bottom: calc(95px + env(safe-area-inset-bottom));
 }
+
+#settings {
+  padding: 10px;
+}
+#aiSwitch {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--leaf);
+}
+.copy {
+  white-space: pre-line;
+  font-size: 17px;
+  line-height: 1.6;
+}
+#tones {
+  margin: 0 0 5px;
+}
+#ordinaryAnswer,
+#frictionAnswer {
+  min-height: 84px;
+}
+.today .primary {
+  justify-content: space-between;
+  padding: 0 20px;
+}
+.today + .stack .quote {
+  font-size: 22px;
+  line-height: 1.32;
+}
+.today + .stack .item {
+  padding: 14px 2px;
+}
+.today + .stack {
+  gap: 12px;
+}
+.read .prose {
+  font-size: 21px;
+  line-height: 1.55;
+}
+@media (max-width: 600px) {
+  .cover.today {
+    min-height: clamp(240px, 35svh, 346px);
+  }
+  .cover.welcome {
+    min-height: clamp(175px, 26svh, 255px);
+  }
+  .today + .stack .item {
+    font-size: 20px;
+  }
+  .today + .stack .item small {
+    font-size: 13px;
+  }
+  .today + .stack .quote {
+    font-size: 20px;
+  }
+  nav button {
+    font-size: clamp(10px, 2.85vw, 12px);
+  }
+}

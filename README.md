@@ -1,31 +1,36 @@
 # alter. · Live as if
 
-Build one editable future self from several dreams. Step into a first-person scene, choose an ending, come back for a reset or practise a real conversation.
+Four everyday features, free to use.
 
-## Run
+- **Identity** combines goals, a preferred tone and two short answers into a blueprint. Edit individual sections locally.
+- **Step In** gives you a short first-person scene to read or hear with a device voice. The app reuses the local day's scene until the identity changes.
+- **Pull Me Back** uses a trigger or a sentence. Guided mode matches common themes locally. AI mode can use the specific situation.
+- **Receipts** keeps real moments on this device. No streaks or billing.
 
-Serve this folder with `python3 -m http.server 8000` or use GitHub Pages on main at the root. No build step or runtime dependencies. The previous experience and its local storage are available under Settings → Alter Classic, or at `classic.html`.
+The existing GitHub Pages URL runs guided mode. User entries live in browser storage for that origin. The app preserves earlier blueprints and receipts there. Previously saved fiction remains available in Settings. Alter Classic is a separate legacy experience with its original settings.
 
-## How it works
+## Enable owner-funded AI
 
-- Pick one or more dreams or add your own. Review the portrait and edit the words before saving. Changing the portrait starts a fresh scene history and keeps journal entries.
-- Step into me saves a daily scene and its chosen ending by local calendar date. Explore offers additional scenes and inner thoughts. Listen uses browser speech synthesis when available.
-- Guided mode uses 72 everyday situations across 12 themes, plus short reflection exercises. Custom dreams use reflective prompts. Rehearsals and resets use topic suggestions. Guided mode has no language understanding.
-- The journal keeps real entries separate from saved fiction. Recent scenes also live in a small history used for continuity. Removing a bookmark does not remove the recent history. Clear this edition’s data in Settings to remove all local records for the new edition.
-- The service worker caches the shell for offline use after a successful first load. Storage belongs to the current browser and origin. There is no cloud sync.
+[Deploy the app and Worker to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/amberang1/Alter-2)
 
-## Optional AI
+Use the Worker URL for the AI-enabled app. GitHub Pages cannot run the backend. Users on a different origin start with a new browser profile.
 
-Settings accepts a personal key for one provider at a time. Switching providers requires a fresh key. The app sends relevant profile data and prompts directly to that service, which may route them to a model provider. Recent AI scenes can inform new scenes. Real journal entries are excluded. Check provider privacy terms, plan and pricing. Use a restricted key and avoid sensitive information.
+1. Choose your Cloudflare account. The Worker serves the app and API together. The Durable Object binding for usage limits is declared in `wrangler.jsonc`.
+2. Set **ALTER_AI_KEY** as a Worker secret. Use a separate restricted key with a provider spending cap. Avoid pasting it into source code, chat, regular environment variables or GitHub Pages. If setup doesn't prompt, add the secret in the Worker's Settings under Variables and Secrets, then deploy.
+3. The default **PROVIDER** is `openrouter` using `google/gemini-3.5-flash-lite`. Other options are `gemini` and `nano`. Match the key to the provider. To override the server's model set **MODEL** to a chat model that accepts JSON responses. Keep environment settings in sync with Wrangler configuration on future deployments.
+4. Visit `/api/status` on the Worker. Enabled means a secret and usage binding are present. Create one test identity to verify the provider accepts the key and model. Guided mode remains available if generation fails or is disabled.
 
-- Gemini uses generateContent. Leave the model blank to select an available stable Flash model, or enter an ID.
-- OpenRouter and NanoGPT use their OpenAI-compatible Chat Completions endpoints. Enter a model ID or request the provider's public model list and type to filter. The list is not filtered by your account entitlements. Choose a text model that follows JSON instructions.
-- Other compatible API requires an HTTPS base URL such as `https://example.org/v1`. The app adds `/chat/completions`. Confirm the address carefully. The service must support browser requests, bearer authentication and non-streaming chat with system messages. Redirects are disabled.
+For CLI deployment run `npm install`, `npm run deploy` and `npx wrangler secret put ALTER_AI_KEY` in an authenticated Cloudflare account. The last command prompts privately.
 
-Settings does not make a paid test call. The first generation checks the key. When a request fails the user can retry or choose guided content. No automatic provider switching. The key is kept in memory only until disconnect or reload. Alter Classic keeps its original separate Gemini settings.
+## Cost and privacy
 
-For a public service with centrally funded AI, use a backend with authentication, quotas and server-side credentials. Never put a shared API key in this repository.
+No subscriptions or payment infrastructure. Defaults reserve 100 generations across the service per UTC day and 8 per network address, including failed provider calls. Networks shared by multiple visitors may reach their allowance together. The service stores counts by feature and a daily digest of the network address for throttling. The usage record is replaced on the next active UTC day. The limits are request counts, not a monetary guarantee. A provider cap is important for a public service.
+
+The server accepts only blueprint, morning and reset requests with fixed prompts and bounded inputs. It does not save profile text, receipts or reset messages. AI mode sends the necessary fields to the configured provider and its model service. Guided mode keeps text in the browser. Browser speech synthesis depends on available voices. No sync or account recovery.
 
 ## Checks
 
-Run the optional browser smoke test from the repository root with Python, Playwright and its Chromium installed, using `python3 smoke.py`. It runs a loopback server and mocks Gemini, OpenRouter, NanoGPT and a custom provider. It does not make paid requests. For live testing verify model availability, narration on target devices and the tone of personalised responses separately.
+- `npm test` runs offline Worker tests with a simulated model.
+- `python3 smoke.py` runs the browser flows with Python Playwright and Chromium, including offline reload and mocked API responses. Set CHROME to use an existing executable.
+- `npx wrangler deploy --dry-run` checks the bundle and bindings.
+- For a guided-only preview, serve the repository root with `python3 -m http.server 8000`.

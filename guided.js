@@ -79,7 +79,7 @@ const motifs = [
       moment(
         "Payday",
         "My bills are paid and my savings transfer has gone through. There’s money left for something I’ve wanted to do for a while.",
-        "I’ve been saying I’ll take that class for months.",
+        "I check the price of the cooking class I’ve been looking at for months. It fits my budget.",
         "Try one session",
         "I book the Saturday class. I can decide afterwards if I want to keep going.",
         "Invite a friend",
@@ -446,59 +446,6 @@ const motifs = [
   ),
 ];
 
-function customScenes(focus, action) {
-  const context = "I’m thinking about a goal I set myself, “" + focus + "”. ";
-  const shared = [
-    moment(
-      "What’s changed?",
-      context +
-        "A friend who hasn’t seen me in months asks what’s different about my life now.",
-      "What would they notice if they spent a day with me?",
-      "Talk about a recent example",
-      "I pick one thing I did this week that would have surprised me a year ago. I tell them exactly what happened.",
-      "Tell them what got easier",
-      "I explain what I used to worry about and how I handle it now.",
-      "Finish the sentence “These days I find it easier to…”",
-    ),
-    moment(
-      "On a busy day",
-      context +
-        "Today’s going to be busy. I’ve got fifteen minutes before I have to leave and a free evening.",
-      "What do I want to make time for today?",
-      "Do one thing now",
-      "I choose something I can finish in ten minutes and leave the rest for later.",
-      "Make a plan for tonight",
-      "I decide when I’ll start and put it in my calendar. I leave on time.",
-      action,
-    ),
-    moment(
-      "An old habit",
-      context + "Today I catch myself about to do things the way I used to.",
-      "What would I usually do here? What do I want to do this time?",
-      "Try saying it out loud",
-      "I say what I’d like to do in plain words. It’s easier to decide when I can hear myself.",
-      "Think of a recent win",
-      "I remember the last time I handled this well. I can do the first part again today.",
-      "Notice one choice you’ve already made differently.",
-    ),
-  ];
-
-  return [
-    moment(
-      "A normal day",
-      context +
-        "I imagine I’m already there. It’s a regular weekday and I’m making plans for tomorrow.",
-      "What’s on my calendar now that wasn’t there before?",
-      "Picture the morning",
-      "I imagine where I wake up and what I choose to do first. What’s different about that first hour?",
-      "Picture the evening",
-      "I think about what I’d tell a friend if they asked how my day went. What would sound different?",
-      action,
-    ),
-    ...shared,
-  ];
-}
-
 const resets = [
   [
     "Self-doubt",
@@ -536,45 +483,6 @@ const resets = [
     "Give yourself a minute before making a new plan.",
   ],
 ];
-const rehearsals = [
-  [
-    "Meeting people",
-    "I can be curious about one person. I don’t have to entertain the whole room.",
-    "How did you end up here?",
-    "Find one person and listen for something you want to ask about.",
-  ],
-  [
-    "Work",
-    "What do I want us to decide by the end of this conversation?",
-    "Here’s what I’d like us to settle today. Can I walk you through it?",
-    "Write the one decision you need in a sentence.",
-  ],
-  [
-    "Money",
-    "I can check the facts before I commit.",
-    "Let me check the numbers and get back to you.",
-    "Check what it costs and whether it fits your budget.",
-  ],
-  [
-    "Relationships",
-    "I can say what I need without guessing what the other person thinks.",
-    "I’d like to tell you what that felt like. Is this a good time?",
-    "Pick a private moment when you both have time to talk.",
-  ],
-  [
-    "Boundaries",
-    "I can be kind and clear at the same time.",
-    "That doesn’t work for me this time.",
-    "Practise saying it once without adding an excuse.",
-  ],
-  [
-    "Something else",
-    "What do I know for sure and what am I filling in?",
-    "I’d like a little time to think about that.",
-    "Decide what you need to know before you answer.",
-  ],
-];
-
 // A shorter format for later visits. The options are the actual words or actions to try.
 const followUps = {
   Charisma: [
@@ -935,4 +843,160 @@ for (const m of motifs) {
       ),
     );
   }
+}
+
+// Plain-language examples used when the app is offline or the owner allowance runs out.
+const tones = {
+  Calm: [
+    "I take my time. I can leave a little silence before I answer.",
+    "I let my shoulders drop and give myself a few seconds to decide what I need.",
+  ],
+  Bold: [
+    "I say what I want while the idea is still fresh.",
+    "I take a breath and say the part I usually keep to myself.",
+  ],
+  Playful: [
+    "I follow my curiosity and I’m happy to laugh at myself.",
+    "I take the pressure off. I can try something once and see how it feels.",
+  ],
+  Grounded: [
+    "I know what matters to me and make time for it.",
+    "I check what actually happened before deciding what to do next.",
+  ],
+  Warm: [
+    "I’m open about how I feel and give other people room to do the same.",
+    "I talk to myself the way I’d talk to someone I care about.",
+  ],
+};
+const days = [
+  "I walk into a room, say hello and find someone I’d like to get to know.",
+  "My bills are covered and I’ve got room in my budget for things I look forward to.",
+  "I wake up in a home I chose. I have a favourite place to sit and enjoy breakfast.",
+  "We make time for each other, even when all we have is a few minutes before work.",
+  "I pick out clothes I like and get on with the plans I’ve been looking forward to.",
+  "I decide what I want to do before I ask anyone else what they think.",
+  "I choose which projects I take on and know what I need to charge for my time.",
+  "I get to choose when I start and finish work. I leave time for myself in between.",
+  "I have a trip coming up and enough time to explore places at my own pace.",
+  "I have people I can call just because I feel like talking.",
+  "I can put my phone down and enjoy an hour to myself.",
+  "I have time most weeks to work on an idea just because I like it.",
+];
+const themeFor = (g) => motifs.find((m) => m.goal === g);
+function blueprint(p) {
+  const habits = p.goals.map(themeFor).filter(Boolean);
+  const extra = p.goals.filter((g) => !themeFor(g));
+  const [tone, friction] = tones[p.vibe] || tones.Calm;
+  return {
+    bio: [
+      tone,
+      ...habits.map((m) => m.belief),
+      ...extra.map((g) => "One thing I want in my life is “" + g + "”."),
+    ].join(" "),
+    ordinary:
+      p.ordinaryAnswer ||
+      habits
+        .slice(0, 2)
+        .map((m) => days[motifs.indexOf(m)])
+        .join(" ") ||
+      "I make time in my day for what matters to me.",
+    friction: p.frictionAnswer || friction,
+  };
+}
+const dayNumber = () => Math.floor(Date.parse(day()) / 86400000);
+function morningFor(p) {
+  const n = dayNumber(),
+    goal = p.goals[n % p.goals.length],
+    m = themeFor(goal);
+  const index = Math.floor(n / p.goals.length),
+    scene = m?.scenes[index % m.scenes.length];
+  const openers = [
+    "I’ve got a minute before I start my day. I put my feet on the floor and let my hands relax. I think about what a normal day in this life feels like.",
+    "I pause before picking up my phone. I can hear a few sounds around me. I let myself wake up properly and think about the day ahead.",
+    "I sit up, take a slow breath and stretch my shoulders. I think about an ordinary moment I used to wish for and what I do now that it’s part of my life.",
+  ];
+  const endings = [
+    "I notice how I’m sitting and how I’d speak. I try saying that thought again at my own pace. I can bring the same feeling into the next conversation I have today.",
+    "I take a few seconds to picture what happens next. How am I standing? What do I say to myself once it’s over? I try that same tone of voice now.",
+    "I stay here for one more breath. I think of one moment coming up today when I could respond in a similar way. I picture the first few seconds of it.",
+  ];
+  const part = scene
+    ? scene.scene +
+      " " +
+      scene.thought +
+      " " +
+      scene.choices[Math.floor(index / m.scenes.length) % 2].end
+    : "I picture a moment when “" +
+      goal +
+      "” is part of my everyday life. Where am I? What am I doing? I let myself imagine what I can hear and who else is there. What would feel easy now?";
+  const cue =
+    {
+      Calm: "I loosen my jaw and give myself time to finish the thought.",
+      Grounded: "I feel my feet against the floor and let my breathing settle.",
+      Bold: "I sit up a little taller. I hear how clearly I can say what I mean.",
+      Warm: "I let my shoulders relax. My voice sounds kind and familiar.",
+      Playful:
+        "I smile a little. I can try things without worrying about getting them right.",
+    }[p.vibe] || tones.Calm[1];
+  const personal = p.ordinary
+    .trim()
+    .split(/(?<=[.!?])\s+/)[0]
+    .split(/\s+/)
+    .slice(0, 26)
+    .join(" ");
+  const anchor = personal
+    ? personal.endsWith(".") || personal.endsWith("!") || personal.endsWith("?")
+      ? personal
+      : personal + "."
+    : "";
+  return {
+    title: scene?.title || goal,
+    body: [
+      openers[n % 3] + " " + anchor,
+      "I picture one moment from this life. " + part,
+      cue + " " + endings[index % 3],
+    ].join("\n\n"),
+  };
+}
+const relief = [
+  "It’s hard to get started when you’re already second-guessing yourself.",
+  "It makes sense that money is on your mind. You can take one expense at a time.",
+  "Some days you feel uncomfortable with how you look. You can still have a good day.",
+  "It’s okay to miss having someone around.",
+  "Seeing someone else have something you want can hurt.",
+  "It’s a lot to hold in your head at once.",
+  "You wanted it to go well. Give yourself a minute to be disappointed.",
+];
+function localReset(p, topic, text) {
+  if (!topic) {
+    const topics = [
+      [
+        /\b(debt|money|rent|income|bills?|afford|broke|salary|payment)\b/i,
+        "Money worries",
+      ],
+      [
+        /\b(mirror|ugly|appearance|attractive|body|unattractive)\b/i,
+        "Feeling unattractive",
+      ],
+      [/\b(lonely|alone|loneliness|left out)\b/i, "Loneliness"],
+      [/\b(compar\w+|jealous|behind|envious)\b/i, "Comparison"],
+      [/\b(busy|overwhelm\w*|deadline|too much|exhausted)\b/i, "Overwhelm"],
+      [/\b(disappointed|rejected|rejection|let down)\b/i, "Disappointment"],
+      [
+        /\b(awkward|embarrass\w+|doubt|insecure|nervous|not good enough)\b/i,
+        "Self-doubt",
+      ],
+    ];
+    topic = topics.find(([match]) => match.test(text))?.[1];
+  }
+  const i = resets.findIndex((r) => r[0] === topic);
+  return {
+    ease:
+      relief[i] ||
+      "Take a moment. You can feel this way without having to solve everything right now.",
+    thought: [p.friction, resets[i]?.[1]].filter(Boolean).join(" "),
+    step:
+      resets[i]?.[2] ||
+      "Read your words again. What’s one thing you know for sure, and what do you still need to find out?",
+  };
 }
