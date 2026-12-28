@@ -122,3 +122,59 @@ with sync_playwright() as pw:
         p.clock.fast_forward('24:00:00')
     print('six different days', seen)
     assert not errors, errors
+
+    # Simulated OpenAI-compatible responses. No user key or paid request.
+    p = page(360)
+    click('goal:0')
+    click('details')
+    routed = []
+    def chat(route):
+        req = route.request
+        if req.method == 'GET':
+            assert not req.headers.get('authorization')
+            return route.fulfill(json={'data': [{'id':'org/choice:free'}]})
+        data = req.post_data_json
+        assert data['model'] == 'org/choice:free'
+        prompt = data['messages'][1]['content']
+        fields = prompt.split('Required keys ')[1].splitlines()[0].split(', ')
+        routed.append((req.url,req.headers['authorization']))
+        result = json.dumps({field:'Example '+field for field in fields})
+        route.fulfill(json={'choices':[{'message':{'content':'```json\n'+result+'\n```'}}]})
+    for host in ['openrouter.ai','api.nano-gpt.com','ai.example.org']:
+        p.route('https://'+host+'/**',chat)
+    for idx,(provider,base) in enumerate([('openrouter','https://openrouter.ai/api/v1'),('nano','https://api.nano-gpt.com/api/v1'),('custom','https://ai.example.org/v1')]):
+        click('settings')
+        p.select_option('#provider',provider)
+        if provider == 'custom':
+            p.fill('#base','http://ai.example.org/v1')
+            click('connect')
+            assert 'HTTPS' in p.inner_text('#help')
+            p.fill('#base',base+'/chat/completions')
+            p.once('dialog',lambda d:d.accept())
+        else:
+            click('models')
+            p.locator('#models option').first.wait_for(state='attached')
+        p.fill('#model','org/choice:free')
+        click('connect')
+        assert p.locator('dialog').is_visible()
+        assert 'key for this provider' in p.inner_text('#help')
+        token='mock-only-'+provider
+        p.fill('#key',token)
+        click('connect')
+        if idx==0:
+            click('build')
+            click('accept')
+        else:
+            click('explore')
+            click('focus:0')
+            click('pick:0')
+        assert routed[-1]==(base+'/chat/completions','Bearer '+token)
+        assert 'mock-only' not in p.evaluate('JSON.stringify(localStorage)')
+    click('settings')
+    click('disconnect')
+    click('home')
+    assert 'Guided mode' in p.locator('main').inner_text()
+    assert len(routed)==3
+    assert not errors,errors
+    print('provider switching, model selection, custom endpoint and key isolation passed')
+
