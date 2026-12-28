@@ -187,7 +187,7 @@ function upgrade() {
   delete state.morning;
   persist();
 }
-function startEdit() {
+function startEdit(openBuilder = true) {
   const p = state.profile;
   draft = {
     name: p?.name || "",
@@ -198,7 +198,7 @@ function startEdit() {
     ordinaryAnswer: p?.ordinaryAnswer || "",
     frictionAnswer: p?.frictionAnswer || "",
   };
-  choose();
+  if (openBuilder) choose();
 }
 function choose() {
   const options = [...new Set([...motifs.map((m) => m.goal), ...draft.goals])];
@@ -287,9 +287,9 @@ function details() {
       '"></label>' +
       area(
         "details",
-        "Anything else you want to include?",
+        "What would feel normal in this life? (optional)",
         "" + draft.details,
-        "I’m quiet in groups but funny with close friends. I’d love a place where I can have people over.",
+        "I’d love to have friends over for dinner without worrying about whether they’re having a good time.",
         800,
       ) +
       (draft.ordinaryAnswer || draft.frictionAnswer
@@ -332,13 +332,22 @@ function build() {
   } = draft;
   write(
     "build",
-    { goals, nature, growth, details: notes, ordinaryAnswer, frictionAnswer },
+    {
+      goals,
+      nature,
+      growth,
+      details: notes,
+      ordinaryAnswer,
+      frictionAnswer,
+      previous: draft.previous,
+    },
     () => profileWords(draft),
     (r) => {
       preview = { ...draft, ...r, version: 4 };
+      delete preview.previous;
       identity(true);
     },
-    details,
+    draft.previous && state.profile ? () => identity() : details,
   );
 }
 const fieldLabels = {
@@ -361,14 +370,18 @@ function identity(review = false) {
       review ? "Identity preview" : "My identity",
       p.name ? "Meet " + p.name + "." : "This is me.",
     ) +
-      '<div class="identityTag">' +
-      esc(tags(p)) +
-      "</div>" +
       small(
         p.ai
-          ? (p.source || "AI") + " draft · You can edit each section."
-          : "Guided draft · You can edit each section.",
+          ? (p.source || "AI") + (review ? " draft" : "")
+          : "Guided · Made from saved examples",
       ) +
+      (!review && !p.ai && online()
+        ? btn("Rewrite with AI", "rewrite", "primary") +
+          small(
+            "Preview a new version using your answers and current description. Nothing changes until you save it.",
+          ) +
+          disclosure("build")
+        : "") +
       Object.entries(fieldLabels)
         .map(([k, label]) =>
           stack(
@@ -388,14 +401,24 @@ function identity(review = false) {
           ),
         )
         .join("") +
+      "<details><summary>My choices</summary>" +
+      small(p.goals.join(" · ")) +
+      small(tags(p)) +
+      (p.details ? prose(p.details) : "") +
+      "</details>" +
       (review
         ? btn("Keep this identity", "accept", "primary") +
-          (online() ? btn("Write another version", "build") : "") +
-          btn("Change my answers", "details", "text")
+          (online()
+            ? btn(p.ai ? "Write another version" : "Rewrite with AI", "build") +
+              disclosure("build")
+            : "") +
+          btn("Change my answers", "details", "text") +
+          (state.profile
+            ? btn("Keep my current identity", "identity", "text")
+            : "")
         : btn("Embody this identity", "step", "primary") +
           btn("Edit dreams and personality", "edit") +
-          small(p.goals.join(" · ")) +
-          (online() ? disclosure("embody") : "")),
+          (online() && p.ai ? disclosure("embody") : "")),
     review ? "setup" : "identity",
   );
 }
@@ -685,6 +708,48 @@ function receipts() {
     receipts();
   };
 }
+function transferProfile(p) {
+  const copy = { version: 4, ai: p.ai === true };
+  if (copy.ai) copy.source = "Imported AI";
+  for (const [key, max] of Object.entries({
+    name: 40,
+    bio: 6000,
+    ordinary: 2000,
+    release: 2000,
+    friction: 2000,
+    details: 2000,
+    ordinaryAnswer: 2000,
+    frictionAnswer: 2000,
+  })) {
+    const value = p[key] ?? "";
+    if (
+      typeof value !== "string" ||
+      value.length > max ||
+      (Object.hasOwn(fieldLabels, key) && !value.trim())
+    )
+      throw Error();
+    copy[key] = value;
+  }
+  for (const key of ["goals", "nature", "growth"]) {
+    const list = p[key] || [];
+    if (
+      !Array.isArray(list) ||
+      list.length > (key === "goals" ? 25 : 3) ||
+      !list.every((s) => typeof s === "string" && s.trim() && s.length <= 120)
+    )
+      throw Error();
+    if (key === "goals" && !list.length) throw Error();
+    if (
+      key !== "goals" &&
+      list.some(
+        (s) => !Object.hasOwn(key === "nature" ? familiar : qualities, s),
+      )
+    )
+      throw Error();
+    copy[key] = list;
+  }
+  return copy;
+}
 function settings() {
   dialog.innerHTML = stack(
     '<div class="row"><h2 id="settingLabel">Settings</h2>' +
@@ -712,6 +777,12 @@ function settings() {
         : "") +
       small(
         "Your identity, today’s scene and receipts are saved on this device. Clearing browser data removes them. Audio uses your browser’s available voices.",
+      ) +
+      (state.profile ? btn("Export identity", "exportIdentity") : "") +
+      btn("Import identity", "importIdentity") +
+      '<input type="file" id="importFile" accept=".json,application/json" hidden>' +
+      small(
+        "Move your identity and answers between browsers. Keep the file private. Receipts stay here.",
       ) +
       (state.saved.length
         ? "<details><summary>Previous saved scenes (" +
@@ -749,6 +820,8 @@ function closeSettings() {
   if ($("#nickname")) details();
   else if ($("#situation")) reset(true);
   else if ($(".today")) home();
+  else if (tab === "identity") identity();
+  else if (tab === "setup" && $('[data-do="accept"]')) identity(true);
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-do]");
@@ -811,7 +884,13 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "details":
+      delete draft.previous;
       details();
+      break;
+    case "rewrite":
+      startEdit(false);
+      draft.previous = state.profile.bio.slice(0, 2000);
+      build();
       break;
     case "build":
       build();
@@ -859,6 +938,51 @@ document.addEventListener("click", (e) => {
         receipts();
       }
       break;
+    case "exportIdentity": {
+      const data = JSON.stringify({
+        format: "alter-identity-1",
+        profile: transferProfile(state.profile),
+      });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob([data], { type: "application/json" }),
+      );
+      a.download = "Alter-identity.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      break;
+    }
+    case "importIdentity": {
+      const input = $("#importFile");
+      input.value = "";
+      input.onchange = async () => {
+        const file = input.files[0];
+        if (!file) return;
+        try {
+          if (file.size > 100000) throw Error();
+          const data = JSON.parse(await file.text());
+          if (data.format !== "alter-identity-1") throw Error();
+          const imported = transferProfile(data.profile);
+          if (!dialog.open || !input.isConnected) return;
+          closeSettings();
+          preview = imported;
+          draft = {
+            ...imported,
+            goals: [...imported.goals],
+            nature: [...imported.nature],
+            growth: [...imported.growth],
+            previous: imported.bio.slice(0, 2000),
+          };
+          identity(true);
+        } catch {
+          alert(
+            "Choose an identity file exported from Alter. Your saved identity hasn’t changed.",
+          );
+        }
+      };
+      input.click();
+      break;
+    }
     case "settings":
       settings();
       break;
@@ -896,6 +1020,7 @@ ready.then(() => {
       : "Create my identity";
     button.nextElementSibling.outerHTML = disclosure("build");
   } else if ($("#situation")) reset(true);
+  else if (tab === "identity" && !dialog.open) identity();
 });
 if ("serviceWorker" in navigator)
   navigator.serviceWorker.register("./sw.js").catch(() => {});

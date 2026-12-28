@@ -131,5 +131,5 @@ test("bad responses are never returned as raw upstream errors", async (t) => {
   );
   const r = await post(env, "build", profile);
   assert.equal(r.status, 502);
-  assert.equal(await r.text(), "{}");
+  assert.deepEqual(await r.json(), { reason: "account" });
 });

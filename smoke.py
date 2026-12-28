@@ -44,6 +44,7 @@ with sync_playwright() as pw:
     p.get_by_text('Assertive',exact=True).click()
     shot('answers')
     click('build')
+    shot('guidedPortrait')
     click('line:ordinary')
     p.fill('#line','I go swimming before work.')
     click('saveLine')
@@ -71,6 +72,13 @@ with sync_playwright() as pw:
     p.fill('#receipt','My private moment')
     p.locator('#log button').click()
     assert 'personal situation' not in p.evaluate('JSON.stringify(localStorage)')
+    click('settings')
+    with p.expect_download() as download:
+        click('exportIdentity')
+    exported=download.value.path().read_bytes()
+    assert b'My private moment' not in exported
+    assert json.loads(exported)['profile']['ordinary']=='I go swimming before work.'
+    click('close')
     p.evaluate('navigator.serviceWorker.ready.then(()=>true)')
     p.context.set_offline(True)
     p.reload()
@@ -154,3 +162,37 @@ with sync_playwright() as pw:
     p.get_by_text('My evening scene',exact=True).wait_for()
     assert not errors,errors
     print('simulated on-device model, personalised cues and timed transition passed')
+
+    p=b.new_page(viewport={'width':375,'height':812},service_workers='block')
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.set_default_timeout(4000)
+    requests=[]
+    def retry(route):
+        if route.request.url.endswith('status'):
+            return route.fulfill(json={'enabled':True,'provider':'OpenRouter'})
+        requests.append(route.request.post_data_json)
+        if len(requests)==1:
+            return route.fulfill(status=502,json={'reason':'account'})
+        route.fulfill(json={'bio':'A different version','ordinary':'Everyday','friction':'Fine','release':'No rush'})
+    p.route('**/api/*',retry)
+    p.goto(url)
+    click('settings')
+    with p.expect_file_chooser() as picked:
+        click('importIdentity')
+    picked.value.set_files({'name':'Alter-identity.json','mimeType':'application/json','buffer':exported})
+    click('accept')
+    click('identity')
+    click('rewrite')
+    p.get_by_text('The AI service couldn’t authorise this request.').wait_for()
+    assert 'swimming' in p.evaluate('JSON.stringify(localStorage)')
+    click('build')
+    p.get_by_text('A different version',exact=True).wait_for()
+    assert 'A different version' not in p.evaluate('JSON.stringify(localStorage)')
+    assert requests[1]['data']['previous']==json.loads(exported)['profile']['bio']
+    assert 'Alex' not in str(requests)
+    click('accept')
+    p.reload()
+    click('identity')
+    p.get_by_text('A different version',exact=True).wait_for()
+    assert not errors,errors
+    print('identity transfer, failed generation, AI retry, preview and save passed')

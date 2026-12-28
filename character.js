@@ -178,7 +178,7 @@ const extraDreams = {
 const pairings = {
   Introverted: {
     Witty:
-      "I’m usually quiet at first. Then someone says something that makes me laugh and I say the funny thing I’d usually keep to myself.",
+      "I’m quiet for the first few minutes. Then I make a joke under my breath and the person next to me nearly spits out their drink. We get along just fine after that.",
     Magnetic:
       "I like talking to one person at a time. I remember the little things they tell me and ask about them the next time we meet.",
   },
@@ -224,50 +224,108 @@ function ordinaryMoment(goals) {
   }
   return "";
 }
+const portraits = {
+  Charisma:
+    "A friend introduces me to someone at dinner. We get talking and it turns out we both nearly stayed home. By the time our food arrives we’ve made plans to meet again. I’m glad I came.",
+  "Financial freedom":
+    "My friend sends me dates for a few days away. I check my calendar before I think about the cost. I’ve already put money aside for trips like this, so the only thing we have to agree on is where to go.",
+  "A home I love":
+    "There’s a spot in my home where everyone ends up sitting, even when I’ve laid the table somewhere else. I love that people know where the glasses are and feel comfortable helping themselves.",
+  "A loving partner":
+    "Halfway through a story, my partner interrupts to ask what happened with the thing I was worried about last week. I’d forgotten I even mentioned it. I love how much of my everyday life we share.",
+  "A slim, healthy body":
+    "Someone takes a photo while we’re all laughing. I ask them to send it to me. When I look at it later, I remember exactly what was so funny. I’m glad I’m in the picture.",
+  "Self-trust":
+    "A friend asks what I’m going to do. I hear myself give a clear answer and realise I’ve known for a while. It feels good to talk about what comes next instead of going over the whole decision again.",
+  "My own business":
+    "An enquiry comes in for the kind of work I really like doing. I read it twice, check my schedule and send over my price. Then I remember how much I used to agonise over that last part.",
+  "Time freedom":
+    "A friend asks if I can do lunch on a weekday. We end up talking for two hours. It’s only on the way home that I realise I never once checked the time.",
+  Travel:
+    "It’s my second time at this little place for lunch and I already know what I want to order. Getting to know a neighbourhood like this is my favourite part of being away.",
+  "Close friendships":
+    "I call a friend on the way home because I’ve just seen something I know they’ll find funny. Twenty minutes later I’m standing outside my door, still talking.",
+  "Inner peace":
+    "I notice I’ve been sitting here for a few minutes with nothing playing in the background. My phone is in the other room. I’m happy to leave it there a little longer.",
+  "A creative life":
+    "I show a friend something I’ve been making. They point out a detail I almost took out and tell me it’s their favourite part. As soon as I get home I want to work on it again.",
+};
 function profileWords(p) {
-  const habits = p.goals.map(themeFor).filter(Boolean);
-  const own = p.goals.filter((g) => !themeFor(g));
-  const nature = p.nature || [],
-    growth = p.growth || [];
+  const { goals, nature = [], growth = [] } = p;
+  const has = (g) => goals.includes(g);
   const words = growth.map((k) => qualities[k]).filter(Boolean);
   const [tone, friction] = tones[p.vibe] || tones.Calm;
-  const into = words.map((t) => t[0]);
-  const natural = nature.map((k) => familiar[k]).filter(Boolean);
   const match = nature.find((n) => growth.some((g) => pairings[n]?.[g]));
-  if (match) {
-    const k = growth.findIndex((g) => pairings[match][g]);
-    natural[nature.indexOf(match)] = pairings[match][growth[k]];
-    into.splice(k, 1);
+  const pair = match && pairings[match][growth.find((g) => pairings[match][g])];
+  let opening = goals
+    .map((g) =>
+      Object.hasOwn(portraits, g)
+        ? portraits[g]
+        : Object.hasOwn(extraDreams, g)
+          ? extraDreams[g]
+          : null,
+    )
+    .find(Boolean);
+  if (has("A home I love") && has("A loving partner")) {
+    opening =
+      "We’re on our way back from a few days away when my partner asks what I’d like to do tonight. We both say “stay in” at the same time. I love that we’ve made a home we’re excited to come back to.";
+  } else if (has("Charisma") && nature.includes("Introverted")) {
+    opening =
+      "I like getting to know one person at a time. Tonight I’m at a dinner where I only know the host. I ask the person beside me how they met.";
+  } else if (has("Financial freedom") && has("My own business")) {
+    opening =
+      "I turn down a project that would have taken up most of my weekends. The business is doing well enough that I can be choosy, and there’s something else I’ve been itching to work on.";
   }
-  const custom = own.map((g) =>
-    Object.hasOwn(extraDreams, g)
-      ? extraDreams[g]
-      : "I picture this as part of my everyday life — “" + g + "”.",
+  const custom = goals.find(
+    (g) => !themeFor(g) && !Object.hasOwn(extraDreams, g),
   );
+  if (!opening)
+    opening =
+      "“" +
+      custom +
+      "” used to be something I pictured for someday. Now it’s part of how I plan my week.";
+  const personal =
+    (nature.includes("Introverted") &&
+    growth.includes("Witty") &&
+    has("Charisma") &&
+    !(has("A home I love") && has("A loving partner"))
+      ? "We find out we’ve both been warned about our friend’s taste in music. By the time the first song comes on, one look across the table is enough to set us both off laughing."
+      : pair) ||
+    words[0]?.[0] ||
+    familiar[nature[0]] ||
+    goals.map(themeFor).find(Boolean)?.belief ||
+    tone;
+  const skill = custom?.match(
+    /^learn (?:how )?to ([a-z][a-z '-]{1,50})$/i,
+  )?.[1];
+  const daily =
+    skill && has("Financial freedom")
+      ? "I’ve been wanting to learn to " +
+        skill +
+        ". I find a class that fits my schedule, check the price and book it. There’s room in my budget for things like this."
+      : goals.length > 1 && ordinaryMoment(goals) === ordinaryMoment([goals[0]])
+        ? ordinaryMoment(goals.slice(1))
+        : null;
   return {
-    bio: [
-      ...natural,
-      ...into,
-      ...(!natural.length && !into.length ? [tone] : []),
-      ...habits.map((m) => m.belief),
-      ...custom,
-      p.details,
-    ]
-      .filter(Boolean)
-      .join(" "),
+    bio: [opening, personal].join("\n\n"),
     ordinary:
       p.ordinaryAnswer ||
-      ordinaryMoment(p.goals) ||
-      into[0] ||
-      natural[0] ||
-      "I make time for what matters to me.",
+      daily ||
+      ordinaryMoment(goals) ||
+      words[0]?.[0] ||
+      naturalDay(nature),
     friction: p.frictionAnswer || words[0]?.[1] || friction,
     release:
       words.at(-1)?.[2] ||
       "I don’t have to get everything right before I enjoy my day.",
   };
 }
-
+function naturalDay(nature) {
+  return (
+    familiar[nature[0]] ||
+    "I look at the week ahead and make time for something I’ve been looking forward to."
+  );
+}
 const extraMoments = {
   "Financial security":
     "The repair bill comes in. I see the total and breathe out. I’ve already put money aside for this kind of thing. I pay it, close the app and get back to planning my weekend.",

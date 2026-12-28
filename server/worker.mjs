@@ -12,7 +12,7 @@ const routes = {
   ],
   gemini: [
     "https://generativelanguage.googleapis.com/v1beta/models/",
-    "gemini-2.5-flash-lite",
+    "gemini-3.5-flash-lite",
     "Gemini",
   ],
 };
@@ -61,7 +61,12 @@ function validate({ kind, data }) {
     ...pick(
       p,
       kind === "build"
-        ? { vibe: 30, ordinaryAnswer: 2000, frictionAnswer: 2000 }
+        ? {
+            vibe: 30,
+            ordinaryAnswer: 2000,
+            frictionAnswer: 2000,
+            previous: 2000,
+          }
         : {
             vibe: 30,
             bio: 6000,
@@ -120,7 +125,15 @@ async function generate(env, kind, input) {
     body: JSON.stringify(payload),
     signal: AbortSignal.timeout(24000),
   });
-  if (!res.ok) throw Error();
+  if (!res.ok) {
+    const e = new Error("Provider unavailable");
+    e.reason = [401, 402, 403].includes(res.status)
+      ? "account"
+      : res.status === 429
+        ? "busy"
+        : "provider";
+    throw e;
+  }
   const result = await res.json();
   const raw = native
     ? result.candidates[0].content.parts
@@ -188,7 +201,7 @@ export default {
     const enabled =
       !!env.ALTER_AI_KEY &&
       Object.hasOwn(routes, env.PROVIDER) &&
-      !!env.ALLOWANCE;
+      (!!env.ALLOWANCE || typeof env.reserve === "function");
     if (url.pathname === "/api/status" && request.method === "GET")
       return reply({
         enabled,
@@ -226,7 +239,8 @@ export default {
       return reply({}, 400);
     }
     try {
-      const ip = request.headers.get("CF-Connecting-IP") || "local";
+      const ip =
+        env.clientAddress || request.headers.get("CF-Connecting-IP") || "local";
       const client = Array.from(
         new Uint8Array(
           await crypto.subtle.digest(
@@ -239,14 +253,20 @@ export default {
       )
         .slice(0, 12)
         .join("-");
-      const obj = env.ALLOWANCE.get(env.ALLOWANCE.idFromName("daily"));
-      const check = await obj.fetch("https://internal/allowance", {
-        method: "POST",
-        body: JSON.stringify({ client, kind: task.kind }),
-      });
-      if (!(await check.json()).allowed) return reply({}, 429);
+      if (env.reserve) {
+        if (!(await env.reserve(client))) return reply({}, 429);
+      } else {
+        const obj = env.ALLOWANCE.get(env.ALLOWANCE.idFromName("daily"));
+        const check = await obj.fetch("https://internal/allowance", {
+          method: "POST",
+          body: JSON.stringify({ client, kind: task.kind }),
+        });
+        if (!(await check.json()).allowed) return reply({}, 429);
+      }
       return reply(await generate(env, task.kind, task.input));
-    } catch {
+    } catch (e) {
+      if (["account", "busy", "provider"].includes(e.reason))
+        return reply({ reason: e.reason }, 502);
       return reply({}, 502);
     }
   },

@@ -104,7 +104,10 @@ async function generate(kind, data, signal) {
       body: JSON.stringify({ kind, data }),
       signal,
     });
-    if (!res.ok) throw Error(String(res.status));
+    if (!res.ok) {
+      const error = await res.json().catch(() => ({}));
+      throw Error(error.reason || String(res.status));
+    }
     out = await res.json();
   }
   if (
@@ -117,7 +120,7 @@ async function generate(kind, data, signal) {
   return {
     ...Object.fromEntries(keys.map((k) => [k, out[k].trim()])),
     ai: true,
-    source: onDevice ? "On-device AI" : "AI",
+    source: onDevice ? "On-device AI" : "AI · " + serviceName,
   };
 }
 async function write(kind, data, local, finish, cancel) {
@@ -136,6 +139,10 @@ async function write(kind, data, local, finish, cancel) {
   try {
     result = await generate(kind, data, controller.signal);
   } catch (e) {
+    if (kind === "build" && request?.controller === controller) {
+      request = null;
+      return showBuildFailure(e.message, local, finish, cancel);
+    }
     result = { ...local(), ai: false };
     warning =
       e.message === "429"
@@ -148,4 +155,27 @@ async function write(kind, data, local, finish, cancel) {
   request = null;
   finish(result);
   if (warning) notify(warning);
+}
+
+function showBuildFailure(reason, local, finish, cancel) {
+  const message =
+    reason === "account"
+      ? "The AI service couldn’t authorise this request."
+      : reason === "429"
+        ? "The app has reached its AI limit for now."
+        : reason === "busy"
+          ? "The AI service is busy right now."
+          : "Your AI draft couldn’t be finished.";
+  show(
+    title(
+      "Identity builder",
+      message,
+      "Your answers are still here. You can try again or use a guided draft made from saved examples.",
+    ) +
+      btn("Try again", "build", "primary") +
+      btn("Use a guided draft", "guided") +
+      btn("Go back", "returnDraft", "text"),
+  );
+  $('[data-do="guided"]').onclick = () => finish({ ...local(), ai: false });
+  $('[data-do="returnDraft"]').onclick = () => cancel();
 }
