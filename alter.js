@@ -9,7 +9,7 @@ const empty = () => ({
   days: [],
   saved: [],
   evidence: [],
-  morning: null,
+  scene: null,
   localOnly: false,
 });
 let state = empty();
@@ -123,12 +123,14 @@ function stop() {
   }
 }
 function show(html, t = "setup", cls = "") {
+  endRitual();
   stop();
   tab = t;
   $("#notice").hidden = true;
+  $("#settings").hidden = html.includes('class="ritual"');
   nav.hidden = !state.profile || t === "setup";
   nav.innerHTML = [
-    ["home", "sun", "Step In"],
+    ["home", "sun", "Embody"],
     ["reset", "heart", "Pull Me Back"],
     ["receipts", "journal", "Receipts"],
     ["identity", "identity", "Identity"],
@@ -174,50 +176,49 @@ function speak() {
 
 function upgrade() {
   const p = state.profile;
-  if (!p || p.version === 3) return;
-  p.vibe = p.vibe || "Calm";
-  p.ordinaryAnswer = p.details || "";
-  p.frictionAnswer = "";
-  const local = blueprint(p);
-  p.ordinary = p.ordinaryAnswer || local.ordinary;
-  p.friction =
-    [p.belief, p.release].filter(Boolean).join(" ") || local.friction;
-  p.version = 3;
+  if (!p || p.version === 4) return;
+  p.nature = p.nature || (p.vibe === "Warm" ? ["Warm"] : []);
+  p.growth = p.growth || (Object.hasOwn(qualities, p.vibe) ? [p.vibe] : []);
+  if (!p.ordinary) p.ordinary = p.details || profileWords(p).ordinary;
+  if (!p.friction) p.friction = p.belief || profileWords(p).friction;
+  if (!p.release) p.release = profileWords(p).release;
+  p.details = p.details || "";
+  p.version = 4;
+  delete state.morning;
   persist();
 }
 function startEdit() {
   const p = state.profile;
-  draft = p
-    ? {
-        goals: [...p.goals],
-        vibe: p.vibe,
-        name: p.name,
-        ordinaryAnswer: p.ordinaryAnswer,
-        frictionAnswer: p.frictionAnswer,
-      }
-    : {
-        goals: [],
-        vibe: "Calm",
-        name: "",
-        ordinaryAnswer: "",
-        frictionAnswer: "",
-      };
+  draft = {
+    name: p?.name || "",
+    goals: [...(p?.goals || [])],
+    nature: [...(p?.nature || [])],
+    growth: [...(p?.growth || [])],
+    details: p?.details || "",
+    ordinaryAnswer: p?.ordinaryAnswer || "",
+    frictionAnswer: p?.frictionAnswer || "",
+  };
   choose();
 }
 function choose() {
   const options = [...new Set([...motifs.map((m) => m.goal), ...draft.goals])];
+  const other = Object.keys(extraDreams).filter((k) => !options.includes(k));
+  const draw = (s) => chip(s, "goal", draft.goals.includes(s));
   show(
     '<section class="cover welcome">' +
-      kicker("Identity builder · 1 of 2") +
-      "<h1>What do you want<br>in <em>your life?</em></h1></section>" +
+      kicker("Live as if") +
+      "<h1>Who do you<br>want to <em>be?</em></h1></section>" +
       stack(
-        '<div><h2>Choose your goals</h2><p class="dim">Pick any that matter to you.</p></div>' +
+        '<div><h2>Choose your dreams</h2><p class="dim">Bring them together in one identity.</p></div>' +
           '<div class="row wrap" id="options">' +
-          options
-            .map((s, i) => chip(s, "goal:" + i, draft.goals.includes(s)))
-            .join("") +
+          options.map(draw).join("") +
           "</div>" +
-          '<form class="row" id="add"><input aria-label="Custom goal" maxlength="100" placeholder="Add your own goal"><button class="chip">+ Add</button></form>' +
+          (other.length
+            ? '<details><summary>More dreams</summary><div class="row wrap">' +
+              other.map(draw).join("") +
+              "</div></details>"
+            : "") +
+          '<form class="row" id="add"><input aria-label="Custom dream" maxlength="100" placeholder="Add a dream of your own"><button class="chip">+ Add</button></form>' +
           btn("Continue " + icon("arrow"), "details", "primary") +
           (state.profile ? btn("Cancel", "identity", "text") : ""),
       ),
@@ -233,60 +234,108 @@ function addGoal() {
   const el = $("#add input"),
     value = el.value.trim();
   if (!value) return;
-  const duplicate = [...$("#options").children].find(
+  const duplicate = [...main.querySelectorAll("[data-do=goal]")].find(
     (b) => b.textContent.toLowerCase() === value.toLowerCase(),
   );
   if (duplicate) {
+    if (duplicate.closest("details")) duplicate.closest("details").open = true;
     if (duplicate.getAttribute("aria-pressed") === "false") duplicate.click();
   } else {
+    if (draft.goals.length >= 25) return notify("Choose up to 25 dreams.");
     draft.goals.push(value);
-    $("#options").insertAdjacentHTML(
-      "beforeend",
-      chip(value, "goal:" + $("#options").children.length, true),
-    );
+    $("#options").insertAdjacentHTML("beforeend", chip(value, "goal", true));
   }
   el.value = "";
 }
+function traitGroup(id, label, collection) {
+  const list = [...new Set([...draft[id], ...Object.keys(collection)])];
+  const render = (trait) => chip(trait, id, draft[id].includes(trait));
+  return stack(
+    "<h3>" +
+      label +
+      '</h3><div class="row wrap">' +
+      list.slice(0, 6).map(render).join("") +
+      btn(
+        "More +",
+        "more:" + id,
+        "chip expand",
+        'aria-expanded="false" aria-controls="' + id + '"',
+      ) +
+      "</div>" +
+      '<div id="' +
+      id +
+      '" class="row wrap" hidden>' +
+      list.slice(6).map(render).join("") +
+      "</div>",
+    "tight",
+  );
+}
 function details() {
   if ($("#add")) addGoal();
-  if (!draft.goals.length) return notify("Pick at least one goal.");
+  if (!draft.goals.length) return notify("Pick a dream to start.");
   show(
-    back("choose", "Goals") +
-      title("Identity builder · 2 of 2", "How do you want to feel?") +
-      '<div id="tones" class="row wrap">' +
-      Object.keys(tones)
-        .map((v, i) => chip(v, "vibe:" + i, v === draft.vibe))
-        .join("") +
-      "</div>" +
-      area(
-        "ordinaryAnswer",
-        "What does a good, ordinary day look like?",
-        draft.ordinaryAnswer,
-        "I finish work by five and have time to see my friends.",
-        500,
+    back("choose", "Dreams") +
+      title(
+        "My identity",
+        "What makes you, you?",
+        "Pick up to three from each group, or use your own words.",
       ) +
+      traitGroup("nature", "What’s already part of you?", familiar) +
+      traitGroup("growth", "What would you like to bring out?", qualities) +
+      '<label>First name or nickname (optional)<input id="nickname" maxlength="40" placeholder="What do you go by?" value="' +
+      esc(draft.name) +
+      '"></label>' +
       area(
-        "frictionAnswer",
-        "How do you want to handle a difficult moment?",
-        draft.frictionAnswer,
-        "I ask for what I need without apologising for it.",
-        500,
+        "details",
+        "Anything else you want to include?",
+        "" + draft.details,
+        "I’m quiet in groups but funny with close friends. I’d love a place where I can have people over.",
+        800,
       ) +
-      small("A sentence is enough. You can skip either question.") +
-      btn("Create my identity", "build", "primary") +
+      (draft.ordinaryAnswer || draft.frictionAnswer
+        ? "<details><summary>Your earlier answers</summary>" +
+          area(
+            "ordinaryAnswer",
+            "An ordinary day",
+            draft.ordinaryAnswer,
+            "",
+            2000,
+          ) +
+          area(
+            "frictionAnswer",
+            "Difficult moments",
+            draft.frictionAnswer,
+            "",
+            2000,
+          ) +
+          "</details>"
+        : "") +
+      btn(
+        online() ? "Generate my identity" : "Create my identity",
+        "build",
+        "primary",
+      ) +
       disclosure("build"),
   );
-  for (const k of ["ordinaryAnswer", "frictionAnswer"])
-    $("#" + k).oninput = (e) => (draft[k] = e.target.value);
+  for (const k of ["details", "ordinaryAnswer", "frictionAnswer"])
+    if ($("#" + k)) $("#" + k).oninput = (e) => (draft[k] = e.target.value);
+  $("#nickname").oninput = (e) => (draft.name = e.target.value.trim());
 }
 function build() {
-  const { goals, vibe, ordinaryAnswer, frictionAnswer } = draft;
+  const {
+    goals,
+    nature,
+    growth,
+    details: notes,
+    ordinaryAnswer,
+    frictionAnswer,
+  } = draft;
   write(
     "build",
-    { goals, vibe, ordinaryAnswer, frictionAnswer },
-    () => blueprint(draft),
+    { goals, nature, growth, details: notes, ordinaryAnswer, frictionAnswer },
+    () => profileWords(draft),
     (r) => {
-      preview = { ...draft, ...r, version: 3 };
+      preview = { ...draft, ...r, version: 4 };
       identity(true);
     },
     details,
@@ -295,16 +344,31 @@ function build() {
 const fieldLabels = {
   bio: "Who I am",
   ordinary: "An ordinary day",
-  friction: "When things get difficult",
+  friction: "What I trust",
+  release: "What I’ve stopped doing",
 };
+function tags(p) {
+  return (
+    [...new Set([...(p.nature || []), ...(p.growth || [])])].join(" · ") ||
+    p.vibe ||
+    "My future self"
+  );
+}
 function identity(review = false) {
   const p = review ? preview : state.profile;
   show(
     title(
-      review ? "Your first draft" : "Identity",
-      review ? "Does this sound like you?" : "My blueprint",
+      review ? "Identity preview" : "My identity",
+      p.name ? "Meet " + p.name + "." : "This is me.",
     ) +
-      small([p.vibe, ...p.goals].join(" · ")) +
+      '<div class="identityTag">' +
+      esc(tags(p)) +
+      "</div>" +
+      small(
+        p.ai
+          ? (p.source || "AI") + " draft · You can edit each section."
+          : "Guided draft · You can edit each section.",
+      ) +
       Object.entries(fieldLabels)
         .map(([k, label]) =>
           stack(
@@ -325,16 +389,13 @@ function identity(review = false) {
         )
         .join("") +
       (review
-        ? btn("Save my identity", "accept", "primary") +
-          btn("Change answers", "details", "text")
-        : btn("Change goals or answers", "edit")) +
-      small(
-        review
-          ? p.ai
-            ? "AI draft · Edit any part before saving."
-            : "Guided draft · Edit any part before saving."
-          : "Saved on this device. Editing a line won’t use AI.",
-      ),
+        ? btn("Keep this identity", "accept", "primary") +
+          (online() ? btn("Write another version", "build") : "") +
+          btn("Change my answers", "details", "text")
+        : btn("Embody this identity", "step", "primary") +
+          btn("Edit dreams and personality", "edit") +
+          small(p.goals.join(" · ")) +
+          (online() ? disclosure("embody") : "")),
     review ? "setup" : "identity",
   );
 }
@@ -361,7 +422,7 @@ function editLine(k) {
     if (p[k] !== val) {
       p[k] = val;
       if (!review) {
-        state.morning = null;
+        state.scene = null;
         persist();
       }
     }
@@ -372,7 +433,7 @@ function editLine(k) {
 function home() {
   if (!state.profile) return startEdit();
   const p = state.profile,
-    done = state.morning?.date === day();
+    done = state.scene?.date === day() && (state.scene.ai || !online());
   const hr = new Date().getHours(),
     greet = hr < 12 ? "morning" : hr < 18 ? "afternoon" : "evening";
   const date = new Date().toLocaleDateString("en-GB", {
@@ -389,13 +450,11 @@ function home() {
     ".</h1>" +
     "<p>" +
     (done
-      ? "Your morning is saved for today."
-      : "A minute to imagine your everyday life.") +
+      ? "Return to today’s scene whenever you like."
+      : "Take a minute to feel like your future self.") +
     "</p>" +
     btn(
-      icon("sun") +
-        (done ? "Replay Step In" : "Morning Step In") +
-        icon("arrow"),
+      icon("sun") + "Embody this identity" + icon("arrow"),
       "step",
       "primary",
     ) +
@@ -404,10 +463,7 @@ function home() {
     left +
       stack(
         panel(
-          kicker("My identity · " + p.vibe) +
-            '<p class="quote">' +
-            esc(p.ordinary) +
-            "</p>",
+          kicker(tags(p)) + '<p class="quote">' + esc(p.ordinary) + "</p>",
         ) +
           '<div class="list">' +
           item(
@@ -424,53 +480,113 @@ function home() {
           ) +
           item(
             "identity",
-            "My blueprint",
+            "My identity",
             "Read or edit your identity.",
             "identity",
           ) +
           "</div>" +
-          (done ? "" : disclosure("morning")),
+          (done ? "" : disclosure("embody")),
       ),
     "home",
     "duo",
   );
 }
+let ritual;
+function endRitual() {
+  if (!ritual) return;
+  for (const id of ritual.timers) clearTimeout(id);
+  ritual = null;
+}
 function step() {
   const p = state.profile,
     date = day();
-  if (state.morning?.date === date) return reading();
-  write(
-    "morning",
-    {
-      profile: cleanProfile(p),
-      focus: p.goals[dayNumber() % p.goals.length],
-      lastTitle: state.morning?.title || "",
-    },
-    () => morningFor(p),
-    (r) => {
-      state.morning = { ...r, date };
-      persist();
-      reading();
-    },
-    home,
+  const focus = p.goals[dayNumber() % p.goals.length];
+  const hasScene = state.scene?.date === date && (state.scene.ai || !online());
+  const word =
+    (p.growth?.length ? p.growth[dayNumber() % p.growth.length] : null) ||
+    p.nature?.[0] ||
+    p.vibe ||
+    "At ease";
+  show(
+    '<div class="row">' +
+      btn("← Back", "home", "text") +
+      kicker("Embody this identity") +
+      "</div>" +
+      '<section class="ritual"><div class="arch"><div class="archImage"></div><div class="light"></div></div>' +
+      '<div class="cue" aria-live="polite"><p class="kicker">' +
+      esc(word) +
+      '</p><h2 id="cue">Let your shoulders drop.</h2></div>' +
+      '<div class="timeTrack" aria-hidden="true"><i></i></div>' +
+      btn("Skip to the scene", "skip", "text") +
+      "</section>",
+    "setup",
+    "read",
   );
+  const flow = { timers: [], done: false, ready: hasScene };
+  ritual = flow;
+  const wait = (ms, fn) =>
+    flow.timers.push(
+      setTimeout(() => {
+        if (ritual === flow) fn();
+      }, ms),
+    );
+  const say = (text) => {
+    const el = $("#cue");
+    el.textContent = text;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      el.animate(
+        [
+          { opacity: 0, transform: "translateY(4px)" },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: 480 },
+      );
+  };
+  wait(3300, () => say("Take one easy breath."));
+  wait(6700, () =>
+    say(
+      cues[word] ||
+        "How would you hold yourself if this were already your life?",
+    ),
+  );
+  wait(11700, () => skipRitual());
+  if (!hasScene)
+    write(
+      "embody",
+      { profile: cleanProfile(p), focus, lastTitle: state.scene?.title || "" },
+      () => sceneFor(p),
+      (r) => {
+        if (ritual !== flow) return;
+        state.scene = { ...r, date };
+        persist();
+        flow.ready = true;
+        if (flow.done) reading();
+      },
+      home,
+    );
+}
+function skipRitual() {
+  if (!ritual) return;
+  ritual.done = true;
+  for (const id of ritual.timers) clearTimeout(id);
+  if (ritual.ready) return reading();
+  $("#cue").textContent = "Your scene is almost ready…";
+  $("[data-do=skip]").hidden = true;
 }
 function reading() {
-  const m = state.morning;
+  const m = state.scene;
   show(
     '<div class="row">' +
       btn("← Back", "home", "text") +
       listen() +
       "</div>" +
       '<div class="banner"></div>' +
-      kicker(
-        "Step In · " + (m.ai ? "Personalised" : "Guided") + " · About a minute",
-      ) +
+      kicker("Embody · " + (m.ai ? m.source || "AI" : "Guided")) +
       "<h1>" +
       esc(m.title) +
       "</h1>" +
       prose(m.body) +
-      btn("Start my day", "home", "primary"),
+      btn("Take this with me", "home", "primary"),
     "home",
     "read",
   );
@@ -581,7 +697,10 @@ function settings() {
           small(
             "AI uses " +
               serviceName +
-              ". Relevant answers, your blueprint or a reset message go to the model service. You can choose guided writing instead.",
+              ". " +
+              (onDevice
+                ? "Your details stay on this device."
+                : "Relevant answers, your identity or a reset message go to the model service."),
           )
         : small(
             "Guided mode is available without an account. Your entries stay in this browser.",
@@ -592,7 +711,7 @@ function settings() {
           '"></label>'
         : "") +
       small(
-        "Your identity, today’s Step In and receipts are saved on this device. Clearing browser data removes them. Audio uses your browser’s available voices.",
+        "Your identity, today’s scene and receipts are saved on this device. Clearing browser data removes them. Audio uses your browser’s available voices.",
       ) +
       (state.saved.length
         ? "<details><summary>Previous saved scenes (" +
@@ -627,7 +746,7 @@ function closeSettings() {
   if ($("#aiSwitch")) state.localOnly = !$("#aiSwitch").checked;
   persist();
   dialog.close();
-  if ($("#ordinaryAnswer")) details();
+  if ($("#nickname")) details();
   else if ($("#situation")) reset(true);
   else if ($(".today")) home();
 }
@@ -636,12 +755,14 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   const [act, n] = b.dataset.do.split(":");
   if (request) {
+    if (act === "skip") return skipRitual();
     if (act !== "cancel" && act !== "home") return;
     const old = request;
     request = null;
     old.controller.abort();
     return act === "cancel" ? old.cancel() : home();
   }
+  if (ritual && act === "settings") return;
   if (["home", "receipts", "identity", "edit"].includes(act)) resetDraft = null;
   switch (act) {
     case "home":
@@ -656,9 +777,33 @@ document.addEventListener("click", (e) => {
     case "choose":
       choose();
       break;
+    case "skip":
+      skipRitual();
+      break;
+    case "more": {
+      const box = $("#" + n);
+      box.hidden = !box.hidden;
+      b.textContent = box.hidden ? "More +" : "Less −";
+      b.setAttribute("aria-expanded", String(!box.hidden));
+      break;
+    }
+    case "growth":
+    case "nature": {
+      const value = b.textContent,
+        on = draft[act].includes(value);
+      if (!on && draft[act].length >= 3)
+        return notify("Pick up to three here. Tap a selection to change it.");
+      draft[act] = on
+        ? draft[act].filter((s) => s !== value)
+        : [...draft[act], value];
+      b.setAttribute("aria-pressed", String(!on));
+      break;
+    }
     case "goal": {
       const s = b.textContent,
         on = draft.goals.includes(s);
+      if (!on && draft.goals.length >= 25)
+        return notify("Choose up to 25 dreams.");
       draft.goals = on
         ? draft.goals.filter((g) => g !== s)
         : [...draft.goals, s];
@@ -668,11 +813,6 @@ document.addEventListener("click", (e) => {
     case "details":
       details();
       break;
-    case "vibe":
-      draft.vibe = b.textContent;
-      for (const c of $("#tones").children)
-        c.setAttribute("aria-pressed", String(c === b));
-      break;
     case "build":
       build();
       break;
@@ -681,7 +821,7 @@ document.addEventListener("click", (e) => {
       break;
     case "accept":
       state.profile = preview;
-      state.morning = null;
+      state.scene = null;
       persist();
       home();
       break;
@@ -723,7 +863,8 @@ document.addEventListener("click", (e) => {
       settings();
       break;
     case "close":
-      closeSettings();
+      if ($("#line")) dialog.close();
+      else closeSettings();
       break;
     case "erase":
       if (
@@ -748,8 +889,13 @@ upgrade();
 home();
 ready.then(() => {
   if ($(".today") && !dialog.open) home();
-  else if ($("#ordinaryAnswer")) details();
-  else if ($("#situation")) reset(true);
+  else if ($("#nickname")) {
+    const button = $('[data-do="build"]');
+    button.textContent = online()
+      ? "Generate my identity"
+      : "Create my identity";
+    button.nextElementSibling.outerHTML = disclosure("build");
+  } else if ($("#situation")) reset(true);
 });
 if ("serviceWorker" in navigator)
   navigator.serviceWorker.register("./sw.js").catch(() => {});

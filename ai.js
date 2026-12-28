@@ -1,91 +1,146 @@
 "use strict";
-// The public app has no provider credentials. GitHub Pages only serves the guided experience.
-let serviceName = "";
-const ready =
-  location.hostname.endsWith(".github.io") || location.protocol === "file:"
-    ? Promise.resolve()
-    : fetch("./api/status", {
+let serviceName = "",
+  onDevice = false;
+const modalities = {
+  expectedInputs: [{ type: "text", languages: ["en"] }],
+  expectedOutputs: [{ type: "text", languages: ["en"] }],
+};
+const ready = (async () => {
+  if (
+    !location.hostname.endsWith(".github.io") &&
+    location.protocol !== "file:"
+  ) {
+    try {
+      const res = await fetch("./api/status", {
         cache: "no-store",
-        signal: AbortSignal.timeout?.(4500),
-      })
-        .then(async (res) => {
-          if (
-            res.ok &&
-            res.headers.get("content-type")?.includes("application/json")
-          ) {
-            const data = await res.json();
-            if (data.enabled) serviceName = data.provider;
-          }
-        })
-        .catch(() => {});
+        signal: AbortSignal.timeout?.(4000),
+      });
+      if (
+        res.ok &&
+        res.headers.get("content-type")?.includes("application/json")
+      ) {
+        const status = await res.json();
+        if (status.enabled) serviceName = status.provider;
+      }
+    } catch {}
+  }
+  if (!serviceName && window.LanguageModel?.availability) {
+    try {
+      if ((await LanguageModel.availability(modalities)) === "available") {
+        onDevice = true;
+        serviceName = "On-device AI";
+      }
+    } catch {}
+  }
+})();
 function online() {
-  return !!serviceName && !state.localOnly && navigator.onLine;
+  return !!serviceName && !state.localOnly && (onDevice || navigator.onLine);
 }
 function cleanProfile(p) {
   return Object.fromEntries(
-    ["goals", "vibe", "bio", "ordinary", "friction"].map((k) => [k, p[k]]),
+    [
+      "goals",
+      "nature",
+      "growth",
+      "details",
+      "bio",
+      "ordinary",
+      "friction",
+      "release",
+    ].map((k) => [k, p[k]]),
   );
 }
 function disclosure(kind) {
   if (!online())
     return small(
       kind === "reset"
-        ? "Guided mode uses your identity and a few common triggers. What you write stays on this page."
-        : "Guided mode · Saved in this browser.",
+        ? "Guided mode uses your identity and common triggers. Your words stay in this browser."
+        : "Guided mode · Written from your choices using saved examples.",
     );
+  if (onDevice) return small("AI runs on this device. Your words stay here.");
   return small(
     (kind === "build"
-      ? "Your choices and answers"
+      ? "Your dreams and personality details"
       : kind === "reset"
-        ? "Your identity and anything you enter here"
+        ? "Your identity and situation"
         : "Your identity") +
       " will go to " +
       serviceName +
-      " for personalisation. You can use guided mode in Settings.",
+      " for personalisation. You can switch to guided mode in Settings.",
   );
+}
+async function generate(kind, data, signal) {
+  const { tasks, systemFor } = await import("./writing.mjs");
+  const { keys } = tasks[kind];
+  let out;
+  if (onDevice) {
+    const session = await LanguageModel.create({
+      ...modalities,
+      signal,
+      initialPrompts: [{ role: "system", content: systemFor(kind) }],
+    });
+    try {
+      const responseConstraint = {
+        type: "object",
+        properties: Object.fromEntries(
+          keys.map((k) => [k, { type: "string" }]),
+        ),
+        required: keys,
+        additionalProperties: false,
+      };
+      out = JSON.parse(
+        await session.prompt(JSON.stringify(data), {
+          signal,
+          responseConstraint,
+        }),
+      );
+    } finally {
+      session.destroy();
+    }
+  } else {
+    const res = await fetch("./api/write", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind, data }),
+      signal,
+    });
+    if (!res.ok) throw Error(String(res.status));
+    out = await res.json();
+  }
+  if (
+    !keys.every(
+      (k) =>
+        typeof out?.[k] === "string" && out[k].trim() && out[k].length <= 2000,
+    )
+  )
+    throw Error("shape");
+  return {
+    ...Object.fromEntries(keys.map((k) => [k, out[k].trim()])),
+    ai: true,
+    source: onDevice ? "On-device AI" : "AI",
+  };
 }
 async function write(kind, data, local, finish, cancel) {
   if (!online()) return finish({ ...local(), ai: false });
   const controller = new AbortController();
   request = { controller, cancel };
-  show(
-    '<div class="spinner"></div><h2 role="status">' +
-      {
-        build: "Creating your identity…",
-        morning: "Getting your morning ready…",
-        reset: "Taking a moment…",
-      }[kind] +
-      "</h2>" +
-      btn("Cancel", "cancel", "text"),
-  );
+  if (kind !== "embody")
+    show(
+      '<div class="spinner"></div><h2 role="status">' +
+        (kind === "build" ? "Writing your identity…" : "Taking a moment…") +
+        "</h2>" +
+        btn("Cancel", "cancel", "text"),
+    );
   const timer = setTimeout(() => controller.abort(), 30000);
   let result, warning;
   try {
-    const res = await fetch("./api/write", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind, data }),
-      signal: controller.signal,
-    });
-    if (res.status === 429)
-      warning =
-        "Today’s AI allowance has been reached. This is a guided version.";
-    if (!res.ok) throw Error();
-    const out = await res.json();
-    const fields = {
-      build: ["bio", "ordinary", "friction"],
-      morning: ["title", "body"],
-      reset: ["ease", "thought", "step"],
-    }[kind];
-    if (!fields.every((k) => typeof out[k] === "string" && out[k].trim()))
-      throw Error();
-    result = {
-      ...Object.fromEntries(fields.map((k) => [k, out[k]])),
-      ai: true,
-    };
-  } catch {
+    result = await generate(kind, data, controller.signal);
+  } catch (e) {
     result = { ...local(), ai: false };
-    warning = warning || "AI is unavailable. This is a guided version.";
+    warning =
+      e.message === "429"
+        ? "Today’s AI allowance is used up. Showing a guided version."
+        : "AI is unavailable. Showing a guided version.";
   } finally {
     clearTimeout(timer);
   }

@@ -883,79 +883,33 @@ const days = [
   "I have time most weeks to work on an idea just because I like it.",
 ];
 const themeFor = (g) => motifs.find((m) => m.goal === g);
-function blueprint(p) {
-  const habits = p.goals.map(themeFor).filter(Boolean);
-  const extra = p.goals.filter((g) => !themeFor(g));
-  const [tone, friction] = tones[p.vibe] || tones.Calm;
-  return {
-    bio: [
-      tone,
-      ...habits.map((m) => m.belief),
-      ...extra.map((g) => "One thing I want in my life is “" + g + "”."),
-    ].join(" "),
-    ordinary:
-      p.ordinaryAnswer ||
-      habits
-        .slice(0, 2)
-        .map((m) => days[motifs.indexOf(m)])
-        .join(" ") ||
-      "I make time in my day for what matters to me.",
-    friction: p.frictionAnswer || friction,
-  };
-}
 const dayNumber = () => Math.floor(Date.parse(day()) / 86400000);
-function morningFor(p) {
+function sceneFor(p) {
   const n = dayNumber(),
     goal = p.goals[n % p.goals.length],
     m = themeFor(goal);
   const index = Math.floor(n / p.goals.length),
     scene = m?.scenes[index % m.scenes.length];
-  const openers = [
-    "I’ve got a minute before I start my day. I put my feet on the floor and let my hands relax. I think about what a normal day in this life feels like.",
-    "I pause before picking up my phone. I can hear a few sounds around me. I let myself wake up properly and think about the day ahead.",
-    "I sit up, take a slow breath and stretch my shoulders. I think about an ordinary moment I used to wish for and what I do now that it’s part of my life.",
-  ];
-  const endings = [
-    "I notice how I’m sitting and how I’d speak. I try saying that thought again at my own pace. I can bring the same feeling into the next conversation I have today.",
-    "I take a few seconds to picture what happens next. How am I standing? What do I say to myself once it’s over? I try that same tone of voice now.",
-    "I stay here for one more breath. I think of one moment coming up today when I could respond in a similar way. I picture the first few seconds of it.",
-  ];
   const part = scene
-    ? scene.scene +
-      " " +
-      scene.thought +
-      " " +
-      scene.choices[Math.floor(index / m.scenes.length) % 2].end
-    : "I picture a moment when “" +
-      goal +
-      "” is part of my everyday life. Where am I? What am I doing? I let myself imagine what I can hear and who else is there. What would feel easy now?";
-  const cue =
-    {
-      Calm: "I loosen my jaw and give myself time to finish the thought.",
-      Grounded: "I feel my feet against the floor and let my breathing settle.",
-      Bold: "I sit up a little taller. I hear how clearly I can say what I mean.",
-      Warm: "I let my shoulders relax. My voice sounds kind and familiar.",
-      Playful:
-        "I smile a little. I can try things without worrying about getting them right.",
-    }[p.vibe] || tones.Calm[1];
-  const personal = p.ordinary
-    .trim()
-    .split(/(?<=[.!?])\s+/)[0]
-    .split(/\s+/)
-    .slice(0, 26)
-    .join(" ");
-  const anchor = personal
-    ? personal.endsWith(".") || personal.endsWith("!") || personal.endsWith("?")
-      ? personal
-      : personal + "."
-    : "";
+    ? [
+        scene.scene,
+        scene.thought,
+        scene.choices[Math.floor(index / m.scenes.length) % 2].end,
+      ].join("\n\n")
+    : Object.hasOwn(extraMoments, goal)
+      ? extraMoments[goal]
+      : "I picture a day when “" +
+        goal +
+        "” is part of my life. Where am I? I take a moment to imagine the sounds around me and what I’m doing with my hands. What feels familiar now that I used to wish for?";
+  const close =
+    goal === "Charisma" && p.nature?.includes("Introverted")
+      ? "I like getting to know one person at a time. That’s when I feel most like myself."
+      : goal === "Financial freedom" && p.growth?.includes("Good with money")
+        ? qualities["Good with money"][1]
+        : "";
   return {
     title: scene?.title || goal,
-    body: [
-      openers[n % 3] + " " + anchor,
-      "I picture one moment from this life. " + part,
-      cue + " " + endings[index % 3],
-    ].join("\n\n"),
+    body: [part, close].filter(Boolean).join("\n\n"),
   };
 }
 const relief = [

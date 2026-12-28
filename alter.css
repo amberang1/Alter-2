@@ -542,3 +542,154 @@ summary {
     font-size: clamp(10px, 2.85vw, 12px);
   }
 }
+
+.identityTag {
+  color: var(--leaf);
+  font-size: 18px;
+  font-family: var(--serif);
+  font-style: italic;
+}
+.expand {
+  color: var(--rust);
+  background: transparent;
+  border-style: dashed;
+}
+#options + details {
+  margin: -9px 0;
+  font-size: 14px;
+}
+#options + details summary {
+  padding: 6px 0;
+}
+#details {
+  min-height: 86px;
+}
+.ritual {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+  min-height: 66svh;
+  justify-content: center;
+  gap: 23px;
+  padding-top: 16px;
+}
+.arch {
+  width: min(60vw, 248px, 37svh);
+  aspect-ratio: 0.77;
+  position: relative;
+  isolation: isolate;
+  border-radius: 50% 50% 5px 5px/39% 39% 5px 5px;
+  box-shadow:
+    0 0 65px #e7b78165,
+    0 12px 30px #97785321;
+}
+.arch:before,
+.arch:after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: inherit;
+  border: 1px solid #af744c99;
+  z-index: -1;
+}
+.arch:after {
+  inset: -14px;
+  border-color: #af744c40;
+}
+.archImage,
+.light {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.archImage {
+  background: #815e40 url(./garden.webp) center center/cover;
+  animation: focusIn 6.7s ease-in-out both;
+}
+.light {
+  background: radial-gradient(
+    circle at 28% 24%,
+    #fffaf2 0%,
+    #ffd9a88c 22%,
+    #f7c68118 55%,
+    transparent 80%
+  );
+  mix-blend-mode: screen;
+  animation: glow 8s ease-in-out both;
+}
+.cue {
+  min-height: 125px;
+  max-width: 390px;
+  display: grid;
+  place-content: start center;
+  gap: 10px;
+  padding-top: 10px;
+}
+.cue h2 {
+  font-size: clamp(25px, 6vw, 31px);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.timeTrack {
+  width: min(60vw, 200px);
+  height: 2px;
+  background: #eadcc9;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.timeTrack i {
+  display: block;
+  background: var(--rust);
+  height: 100%;
+  transform-origin: left;
+  animation: progress 11.7s linear both;
+}
+@keyframes focusIn {
+  from {
+    filter: blur(6px) saturate(0.7);
+    opacity: 0.56;
+  }
+  to {
+    filter: none;
+    opacity: 1;
+  }
+}
+@keyframes glow {
+  0%,
+  100% {
+    opacity: 0.08;
+  }
+  47% {
+    opacity: 0.9;
+  }
+}
+@keyframes progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .archImage,
+  .timeTrack i,
+  .light {
+    animation: none;
+  }
+  .light {
+    opacity: 0.15;
+  }
+  .timeTrack {
+    visibility: hidden;
+  }
+}
+@media (max-height: 660px) {
+  .ritual {
+    gap: 13px;
+  }
+  .arch {
+    max-width: 170px;
+  }
+}

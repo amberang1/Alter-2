@@ -6,6 +6,8 @@ for (const file of [
   "guided.js",
   "alter.js",
   "ai.js",
+  "character.js",
+  "writing.mjs",
   "manifest.webmanifest",
   "sw.js",
   "icon.svg",

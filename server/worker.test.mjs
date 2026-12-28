@@ -66,7 +66,12 @@ test("fail closed without key, disallow foreign origins and unsupported requests
 test("model and prompt are server-controlled. Only counters persist. Network and shared limits both apply.", async (t) => {
   const { env, entries } = environment();
   const sample = [
-    { bio: "Me", ordinary: "My afternoon", friction: "Stay calm" },
+    {
+      bio: "Me",
+      ordinary: "My afternoon",
+      friction: "Stay calm",
+      release: "I take my time.",
+    },
     { title: "Morning", body: "word ".repeat(135) },
     { ease: "Okay", thought: "Breathe", step: "Pause" },
   ];
@@ -76,6 +81,13 @@ test("model and prompt are server-controlled. Only counters persist. Network and
     const payload = JSON.parse(opts.body);
     assert.equal(payload.model, "google/gemini-3.5-flash-lite");
     assert.ok(!opts.body.includes("private receipt"));
+    if (calls === 0) {
+      const d = JSON.parse(payload.messages[1].content);
+      assert.deepEqual(d.nature, ["Introverted"]);
+      assert.deepEqual(d.growth, ["Witty"]);
+      assert.equal(d.details, "I like quiet dinners.");
+      assert.ok(!Object.hasOwn(d, "name"));
+    }
     const content = JSON.stringify(sample[calls++ % 3]);
     return Response.json({ choices: [{ message: { content } }] });
   });
@@ -84,12 +96,16 @@ test("model and prompt are server-controlled. Only counters persist. Network and
       await post(env, "build", {
         ...profile,
         model: "another model",
+        nature: ["Introverted"],
+        growth: ["Witty"],
+        details: "I like quiet dinners.",
+        name: "Private",
         evidence: "private receipt",
       })
     ).status,
     200,
   );
-  assert.equal((await post(env, "morning", { profile })).status, 200);
+  assert.equal((await post(env, "embody", { profile })).status, 200);
   assert.equal(
     (await post(env, "reset", { profile, text: "my private situation" }))
       .status,
@@ -101,7 +117,7 @@ test("model and prompt are server-controlled. Only counters persist. Network and
   assert.equal(calls, 4);
   assert.deepEqual(entries.get("usage").byKind, {
     build: 2,
-    morning: 1,
+    embody: 1,
     reset: 1,
   });
   assert.ok(!JSON.stringify(entries.get("usage")).includes("private"));

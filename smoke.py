@@ -32,13 +32,16 @@ with sync_playwright() as pw:
 
     p = page()
     shot('pick')
-    click('goal:0')
-    click('goal:1')
+    p.get_by_role('button',name='Charisma',exact=True).click()
+    p.get_by_role('button',name='Financial freedom',exact=True).click()
     p.fill('#add input','Learn to dance')
     click('details')
-    click('vibe:1')
-    p.fill('#ordinaryAnswer','I meet friends after work.')
-    p.fill('#frictionAnswer','I ask for a minute to think.')
+    p.get_by_text('Introverted',exact=True).click()
+    p.get_by_text('Witty',exact=True).click()
+    p.fill('#nickname','Alex')
+    p.fill('#details','I meet friends after work.')
+    click('more:growth')
+    p.get_by_text('Assertive',exact=True).click()
     shot('answers')
     click('build')
     click('line:ordinary')
@@ -49,18 +52,21 @@ with sync_playwright() as pw:
     assert p.locator('nav button').count()==4
     shot('today')
     click('step')
-    shot('morning')
+    shot('ritual')
+    click('skip')
+    shot('embody')
     body=p.inner_text('.prose')
     click('home')
     p.reload()
     click('step')
+    click('skip')
     assert p.inner_text('.prose')==body
     click('reset')
     click('topic:0')
     p.fill('#situation','personal situation')
     click('pull')
     shot('reset')
-    assert 'minute to think' in p.inner_text('main')
+    assert 'conversation' in p.inner_text('main')
     click('receipts')
     p.fill('#receipt','My private moment')
     p.locator('#log button').click()
@@ -97,12 +103,12 @@ with sync_playwright() as pw:
         calls.append(data)
         if len(calls)>3:
             return route.fulfill(status=429,json={})
-        route.fulfill(json={'build':{'bio':'My bio','ordinary':'A walk','friction':'A pause'},
-           'morning':{'title':'Today','body':'A new morning'},
+        route.fulfill(json={'build':{'bio':'My bio','ordinary':'A walk','friction':'A pause','release':'No rush'},
+           'embody':{'title':'Today','body':'A new morning'},
            'reset':{'ease':'Okay','thought':'My perspective','step':'Slow down'}}[data['kind']])
     p.route('**/api/*',mock)
     p.goto(url)
-    for a in ['goal:2','details','build','accept','step','home','step','receipts']:
+    for a in ['goal','details','nature','growth','build','accept','step','skip','home','step','skip','receipts']:
         click(a)
     p.fill('#receipt','Private journal text')
     p.locator('#log button').click()
@@ -112,6 +118,8 @@ with sync_playwright() as pw:
     p.get_by_text('My perspective').wait_for()
     assert len(calls)==3 and 'Private journal text' not in str(calls)
     assert calls[-1]['data']['profile']['friction']=='A pause'
+    assert calls[1]['data']['profile']['nature']==['Introverted']
+    assert calls[1]['data']['profile']['growth']==['Quietly confident']
     click('home')
     shot('desktop')
     click('reset')
@@ -121,3 +129,28 @@ with sync_playwright() as pw:
     assert not errors,errors
     print('server responses, quota fallback, privacy and cache passed')
 
+    p=b.new_page(viewport={'width':360,'height':740},service_workers='block')
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.set_default_timeout(4000)
+    p.add_init_script("""window.LanguageModel={availability:async()=> 'available',
+        create:async opts=>({prompt:async (text,options)=>{
+            window.record=JSON.parse(text);
+            return JSON.stringify(options.responseConstraint.required.includes('body')?
+              {title:'Dinner',body:'My evening scene'}:
+              {bio:'On device result',ordinary:'My day',friction:'I am okay',release:'It can wait'});
+            },destroy(){}})}""")
+    p.clock.install()
+    p.goto(url)
+    for a in ['goal','details','nature','growth','build']:
+        click(a)
+    p.get_by_text('On device result',exact=True).wait_for()
+    assert p.evaluate('record.nature[0]')=='Introverted'
+    assert p.evaluate('record.growth[0]')=='Quietly confident'
+    click('accept')
+    click('step')
+    p.clock.fast_forward(7200)
+    assert 'Look up' in p.inner_text('#cue')
+    p.clock.fast_forward(5000)
+    p.get_by_text('My evening scene',exact=True).wait_for()
+    assert not errors,errors
+    print('simulated on-device model, personalised cues and timed transition passed')

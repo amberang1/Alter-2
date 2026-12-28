@@ -2,12 +2,12 @@
 
 Four everyday features, free to use.
 
-- **Identity** combines goals, a preferred tone and two short answers into a blueprint. Edit individual sections locally.
-- **Step In** gives you a short first-person scene to read or hear with a device voice. The app reuses the local day's scene until the identity changes.
+- **Identity** starts with dreams. Choose up to three traits to keep and three to develop, or describe yourself in your own words. Edit your first-person description, an ordinary day, a belief and an old habit to let go of.
+- **Embody this identity** starts with a skippable 12-second visual ritual. Read the scene or listen with a browser voice. The app reuses the local day's scene until the identity changes.
 - **Pull Me Back** uses a trigger or a sentence. Guided mode matches common themes locally. AI mode can use the specific situation.
 - **Receipts** keeps real moments on this device. No streaks or billing.
 
-The existing GitHub Pages URL runs guided mode. User entries live in browser storage for that origin. The app preserves earlier blueprints and receipts there. Previously saved fiction remains available in Settings. Alter Classic is a separate legacy experience with its original settings.
+GitHub Pages can use an already available English browser LanguageModel. It never requests a model download. When a model is unavailable it uses clearly marked, prewritten guided material. User entries live in browser storage for that origin. The app preserves earlier blueprints and receipts there. Previously saved fiction remains available in Settings. Alter Classic is a separate legacy experience with its original settings.
 
 ## Enable owner-funded AI
 
@@ -26,11 +26,11 @@ For CLI deployment run `npm install`, `npm run deploy` and `npx wrangler secret 
 
 No subscriptions or payment infrastructure. Defaults reserve 100 generations across the service per UTC day and 8 per network address, including failed provider calls. Networks shared by multiple visitors may reach their allowance together. The service stores counts by feature and a daily digest of the network address for throttling. The usage record is replaced on the next active UTC day. The limits are request counts, not a monetary guarantee. A provider cap is important for a public service.
 
-The server accepts only blueprint, morning and reset requests with fixed prompts and bounded inputs. It does not save profile text, receipts or reset messages. AI mode sends the necessary fields to the configured provider and its model service. Guided mode keeps text in the browser. Browser speech synthesis depends on available voices. No sync or account recovery.
+The server accepts only identity, embodiment and reset requests with fixed prompts and bounded inputs. It does not save profile text, receipts or reset messages. Hosted AI sends the necessary fields to the configured provider and its model service. The on-device model and guided mode keep writing in the browser. Turn off AI personalisation in Settings to use guided mode. Browser speech synthesis depends on available voices. No sync or account recovery.
 
 ## Checks
 
 - `npm test` runs offline Worker tests with a simulated model.
-- `python3 smoke.py` runs the browser flows with Python Playwright and Chromium, including offline reload and mocked API responses. Set CHROME to use an existing executable.
+- `python3 smoke.py` runs the browser flows with Python Playwright and Chromium, including offline reload and simulated hosted and browser AI responses. Set CHROME to use an existing executable.
 - `npx wrangler deploy --dry-run` checks the bundle and bindings.
 - For a guided-only preview, serve the repository root with `python3 -m http.server 8000`.
