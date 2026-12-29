@@ -115,12 +115,18 @@ with sync_playwright() as pw:
     click('identity')
     assert 'An edited line.' in p.inner_text('main')
     print('saved day and identity revisit after edit and reload passed')
+    click('ask')
+    p.fill('#question','Should I reply now?')
+    click('askSend')
+    assert 'GUIDED REFLECTION' in p.inner_text('main').upper()
+    click('clearChat')
     click('reset')
     click('topic:0')
     p.fill('#situation','personal situation')
     click('pull')
     shot('reset')
     assert 'Which part' in p.inner_text('main')
+    click('identity')
     click('receipts')
     p.fill('#receipt','My private moment')
     p.locator('#log button').click()
@@ -135,6 +141,7 @@ with sync_playwright() as pw:
     p.evaluate('navigator.serviceWorker.ready.then(()=>true)')
     p.context.set_offline(True)
     p.reload()
+    click('identity')
     click('receipts')
     assert 'My private moment' in p.inner_text('main')
     print('onboarding, editing, offline, replay, receipts passed')
@@ -146,6 +153,7 @@ with sync_playwright() as pw:
     p.reload()
     click('identity')
     assert 'My old text' in p.inner_text('main')
+    click('identity')
     click('receipts')
     assert 'Earlier moment' in p.inner_text('main')
     click('settings')
@@ -165,14 +173,15 @@ with sync_playwright() as pw:
         if len(calls)>3:
             return route.fulfill(status=429,json={})
         route.fulfill(json={'build':portrait(),
-           'embody':{'title':'Today','morning':'Today, [Name] wakes up. '+'The morning begins. '*24,'afternoon':'My second part. '*24,'evening':'My third part. '*24},
+           'embody':{'title':'Today','thread':'[Name] booked a boat trip for Sunday.', 'morning':'Today, [Name] wakes up. '+'The morning begins. '*24,'afternoon':'My second part. '*24,'evening':'My third part. '*24},
            'reset':{'ease':'Okay','thought':'My perspective','step':'Slow down'}}[data['kind']])
     p.route('**/api/*',mock)
     p.goto(url)
-    for a in ['goal','details','nature','growth','build','accept','step','skip','home','step','skip','receipts']:
+    for a in ['goal','details','nature','growth','build','accept','step','skip','home','step','skip','identity','receipts']:
         click(a)
     p.fill('#receipt','Private journal text')
     p.locator('#log button').click()
+    click('ask')
     click('reset')
     p.fill('#situation','A real situation')
     click('pull')
@@ -186,6 +195,7 @@ with sync_playwright() as pw:
     assert calls[1]['data']['profile']['growth']==['Quietly confident']
     click('home')
     shot('desktop')
+    click('ask')
     click('reset')
     click('topic:1')
     click('pull')
@@ -200,7 +210,7 @@ with sync_playwright() as pw:
         create:async opts=>({prompt:async (text,options)=>{
             window.record=JSON.parse(text);
             return JSON.stringify(options.responseConstraint.required.includes('evening')?
-              {title:'Dinner',morning:'Today, [Name] wakes up. '.repeat(21),afternoon:'They meet their friends. '.repeat(20),evening:'Their evening scene. '.repeat(26)}:
+              {title:'Dinner',thread:'Dinner with friends.',morning:'Today, [Name] wakes up. '.repeat(21),afternoon:'They meet their friends. '.repeat(20),evening:'Their evening scene. '.repeat(26)}:
               JSON.parse(window.portJSON));
             },destroy(){}})}""")
     p.clock.install()
@@ -289,17 +299,23 @@ with sync_playwright() as pw:
     p.on('pageerror',lambda e:errors.append(str(e)))
     p.set_default_timeout(5000)
     legacyCalls=[]
+    askCalls=[]
     def rewrite(route):
         if route.request.url.endswith('status'):
             return route.fulfill(json={'enabled':True,'provider':'OpenRouter'})
         data=route.request.post_data_json
+        if data["kind"]=="ask":
+            askCalls.append(data)
+            if len(askCalls)>2:
+                return route.fulfill(status=429,json={})
+            return route.fulfill(json={"answer":"I’d ask what the new role involves."})
         legacyCalls.append(data)
         if data['kind']=='build':
             return route.fulfill(json=portrait("Enjoys a long lunch"))
         if len(legacyCalls)>3:
             return route.fulfill(status=429,json={})
         route.fulfill(json={'title': 'Friday by the sea' if len(legacyCalls)==2 else 'Lunch at home',
-            'morning':'Today, [Name] wakes up in her room. '+'She looks out across the garden. '*12,
+            'thread':'[Name] booked a boat trip for Sunday.', 'morning':'Today, [Name] wakes up in her room. '+'She looks out across the garden. '*12,
             'afternoon':'[Name] meets a friend for lunch. '*12,
             'evening':'She tells her partner about the trip. '*12})
     p.route('**/api/*',rewrite)
@@ -315,11 +331,52 @@ with sync_playwright() as pw:
     p.get_by_text('How she thinks').wait_for()
     assert 'brighter jacket' in p.evaluate("localStorage.getItem('alter-future-1')")
     click('accept')
+    click('ask')
+    assert 'Ask Miya' in p.inner_text('main')
+    shot('ask')
+    p.locator('.starters button').first.click()
+    assert 'Financial freedom' in p.input_value('#question')
+    p.fill('#question','Miya, is this a good job offer?')
+    click('askSend')
+    p.locator('.exchange').wait_for()
+    p.fill('#question','What would you say?')
+    click('askSend')
+    p.locator('.exchange').nth(1).wait_for()
+    assert askCalls[1]['data']['turns']==[{'question':'[Name], is this a good job offer?', 'answer':'I’d ask what the new role involves.'}]
+    assert 'private receipt' not in str(askCalls).lower()
+    assert 'job offer' not in p.evaluate('JSON.stringify(localStorage)')
+    p.fill('#question','One more thing')
+    click('askSend')
+    p.locator('#question').wait_for()
+    assert p.input_value('#question')=='One more thing'
+    click('clearChat')
+    assert not p.locator('.exchange').count()
+    click('board')
+    shot('board')
+    assert p.locator('.board .tile').count()==6
+    click('tile:0')
+    shot('chooser')
+    p.locator('.choices button').nth(3).click()
+    p.fill('#caption','Pottery every Friday')
+    p.click('#saveTile')
+    click('tile:1')
+    p.set_input_files('#upload','garden.webp')
+    p.locator('#photoPreview img').wait_for()
+    p.fill('#caption','Miya grows roses')
+    p.click('#saveTile')
+    p.reload()
+    click('board')
+    assert p.locator('.board img').count()==1
+    assert 'Pottery every Friday' in p.inner_text('main')
     click('step')
     click('skip')
     p.locator('.chapter.morning').wait_for()
     assert 'Today, Miya wakes up' in p.inner_text('main')
     assert legacyCalls[1]['data']['profile']['pronouns']=='she'
+    assert legacyCalls[1]['data']['storySoFar']==[]
+    assert 'Pottery every Friday' in legacyCalls[1]['data']['inspiration']
+    assert '[Name] grows roses' in legacyCalls[1]['data']['inspiration']
+    assert 'base64' not in str(legacyCalls) and 'job offer' not in str(legacyCalls)
     assert legacyCalls[1]['data']['profile']['focusTitle']=='Work'
     assert 'miya' not in str(legacyCalls).lower()
     assert 'private receipt' not in str(legacyCalls)
@@ -328,10 +385,25 @@ with sync_playwright() as pw:
     click('skip')
     p.get_by_text('Lunch at home',exact=True).wait_for()
     assert legacyCalls[2]['data']['lastTitle']=='Friday by the sea'
+    assert legacyCalls[2]['data']['storySoFar']==['[Name] booked a boat trip for Sunday.']
+    click('story')
+    assert p.input_value('#note0')=='Miya booked a boat trip for Sunday.'
+    p.fill('#note0','Miya rescheduled for Monday.')
+    click('saveStory')
+    click('story')
+    assert p.input_value('#note0')=='Miya rescheduled for Monday.'
+    p.once("dialog",lambda dialog:dialog.accept())
+    click('clearStory')
+    p.uncheck('#continueStory')
+    click('saveStory')
+    assert p.evaluate('state.storyNotes.length===0 && state.continuity===false')
+    click('step')
+    click('skip')
     click('another')
     p.get_by_text('Lunch at home',exact=True).wait_for()
     p.locator('main [data-do=identity]').first.click()
     assert 'Meet Miya' in p.inner_text('main')
+    assert legacyCalls[3]['data']['storySoFar']==[] and legacyCalls[3]['data']['lastTitle']==''
     click('home')
     click('favourites')
     click('openDay:0')

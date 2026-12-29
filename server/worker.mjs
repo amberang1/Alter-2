@@ -96,9 +96,33 @@ function validate({ kind, data }) {
   if (kind === "build") return { kind, input: profile };
   const extra = pick(
     data,
-    kind === "embody" ? { lastTitle: 160 } : { topic: 100, text: 600 },
+    kind === "embody"
+      ? { lastTitle: 160, inspiration: 700 }
+      : kind === "ask"
+        ? { question: 800 }
+        : { topic: 100, text: 600 },
   );
   if (kind === "reset" && !extra.topic && !extra.text) throw Error();
+  if (kind === "ask") {
+    const turns = data.turns ?? [];
+    if (!extra.question || !Array.isArray(turns) || turns.length > 3)
+      throw Error();
+    extra.turns = turns.map((turn) => {
+      const pair = pick(turn, { question: 800, answer: 1600 });
+      if (!pair.answer || !pair.question) throw Error();
+      return pair;
+    });
+  }
+  if (kind === "embody") {
+    const history = data.storySoFar ?? [];
+    if (
+      !Array.isArray(history) ||
+      history.length > 4 ||
+      history.some((v) => typeof v !== "string" || !v.trim() || v.length > 400)
+    )
+      throw Error();
+    extra.storySoFar = history;
+  }
   return { kind, input: { profile, ...extra } };
 }
 async function generate(env, kind, input) {
@@ -122,7 +146,7 @@ async function generate(env, kind, input) {
         contents: [{ parts: [{ text }] }],
         generationConfig: {
           responseMimeType: "application/json",
-          maxOutputTokens: flash38 ? 2048 : 1100,
+          maxOutputTokens: flash38 ? 2048 : 1500,
           ...(flash38 ? { thinkingConfig: { thinkingLevel: "low" } } : {}),
         },
       }
@@ -132,7 +156,7 @@ async function generate(env, kind, input) {
           { role: "system", content: system },
           { role: "user", content: text },
         ],
-        max_tokens: flash38 ? 2048 : 1100,
+        max_tokens: flash38 ? 2048 : 1500,
         ...(flash38 ? { reasoning: { effort: "low" } } : {}),
         response_format: { type: "json_object" },
         stream: false,

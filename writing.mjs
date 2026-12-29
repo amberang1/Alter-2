@@ -28,15 +28,21 @@ friction: A believable difficulty related to their answers, what they privately 
 Style example only, adapt to their life and pronouns: "If a conversation goes quiet, she figures the other person might be nervous too. She asks about something she actually wants to know. If they still seem distracted, she’s happy to talk to someone else." Do not reuse the example.`,
   },
   embody: {
-    keys: ["title", "morning", "afternoon", "evening"],
+    keys: ["title", "morning", "afternoon", "evening", "thread"],
     prompt: `${voice}
-Tell the reader about one deeply enjoyable day in their future life. Think of a close friend describing what happened, with the freedom and intimacy to know the person's thoughts. Read the entire saved profile. Honour their edits, habits, preferences and real constraints. If only an older first-person profile is available, use its preferences, ignore stray imagery and start a fresh day based on the original goals and details. Choose a fresh day and setting if lastTitle is supplied. Let the reader enjoy the actual wish fulfilled, including indulgent details when wanted. Financial freedom could mean a Wednesday off, the ability to help a parent, or a gorgeous hotel. Use what this particular person values.
+Tell the reader about one deeply enjoyable day in their future life. Think of a close friend describing what happened, with the freedom and intimacy to know the person's thoughts. Read the entire saved profile. Honour their edits, habits, preferences and real constraints. If only an older first-person profile is available, use its preferences, ignore stray imagery and start a fresh day based on the original goals and details. Choose a different main event from lastTitle. storySoFar contains short notes from earlier IMAGINED days, oldest first. If present, pick ONE specific unfinished plan or established detail from these notes and let it develop naturally in today's events. For example, if someone booked a trip they might now be on the trip. Do not replay the booking or recap everything. Keep relationships, places and decisions consistent. Later notes supersede earlier ones, and the user's profile wins over fiction. Do not invent shared history beyond these notes. Use inspiration from their moodboard if it fits. It describes preferences, not past events. Let the reader enjoy the actual wish fulfilled, including indulgent details when wanted. Financial freedom could mean a Wednesday off, the ability to help a parent, or a gorgeous hotel. Use what this particular person values.
 Choose a plan they look forward to, a small pleasure they routinely have now, and a decision that shows how they think. Let these connect the three parts. Follow the same people and plans through the day. Introduce people before referring to them. Include a brief natural exchange if it fits. Leave room for unrelated pleasures too. No random objects, fake memories, surprise windfalls, chores as the main event, or instructions to the reader.
 title: A short natural title specific to this day's highlights, no name or time.
 morning: Begin "Today, [Name] wakes up" and describe the bedroom, what they’re wearing or what they see and hear, using tastes that fit the user. Give a real reason to be excited about what’s coming later. No generic routine.
 afternoon: Let them do something they once wanted. Give time to the enjoyable details. Include a natural decision, private thought or interaction that reveals the saved personality.
 evening: Enjoy the plan they’ve been looking forward to. Finish on a specific little thing they’re excited to do next, in the moment, without explaining the meaning of the day.
-Write 120–165 words for EACH part in two to four short paragraphs separated by blank lines. No internal headings or time stamps. Read it back for continuity before returning it.`,
+thread: In under 350 characters, record only what happened in this story and one concrete detail or open plan to carry forward. Use plain third person and [Name]. Do not include advice, invented backstory, or any other fields.
+Write 120–165 words for EACH of morning, afternoon and evening in two to four short paragraphs separated by blank lines. No internal headings or time stamps. Read it back for continuity before returning it.`,
+  },
+  ask: {
+    keys: ["answer"],
+    prompt: `Answer the user's real question in the voice of the future self described by profile. Speak directly to them, using I for the imagined self and you for the person asking. Use the saved character's judgement, temperament and standards, without listing traits or repeating profile prose. Use turns only for context. Respond to the latest question, including short follow-ups. No greeting or sign-off. Never include [Name].
+Start with a clear reaction to their specific situation. Explain what you'd consider and what you'd actually do next, or give the exact words you'd use if they want help replying. If an important detail is missing, ask one simple question. Vary the shape and length. Keep it conversational, usually 45–110 words, shorter when appropriate. No coaching scripts, invented experiences, metaphors or affirmations. Never claim to know the future or someone else's thoughts. Distinguish facts from assumptions. The imagined profile is not proof of real events, resources or relationships. Don't assume the user has the means of their imagined self. For high-stakes decisions offer questions for a qualified person, not instructions. If someone may be in immediate danger, leave character and prioritise safety and real-world help.`,
   },
   reset: {
     keys: ["ease", "thought", "step"],
@@ -67,8 +73,11 @@ export function validWriting(kind, value) {
   )
     return false;
   if (kind === "reset") return true;
+  if (kind === "ask")
+    return value.answer.length <= 1600 && !/\[name\]/i.test(value.answer);
+  if (kind === "embody" && value.thread.length > 400) return false;
   const parts = keys
-    .filter((k) => !k.toLowerCase().endsWith("title"))
+    .filter((k) => k !== "thread" && !k.toLowerCase().endsWith("title"))
     .map((k) => value[k].trim().toLowerCase());
   if (!parts[0].includes("[name]") || new Set(parts).size !== parts.length)
     return false;

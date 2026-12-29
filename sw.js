@@ -1,9 +1,11 @@
-const CACHE = "alter2-shell-v12";
+const CACHE = "alter2-shell-v13";
 const SHELL = [
   "./",
   "./index.html",
   "./alter.css",
   "./alter.js",
+  "./features.js",
+  "./board.webp",
   "./guided.js",
   "./ai.js",
   "./character.js",

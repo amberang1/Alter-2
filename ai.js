@@ -59,6 +59,17 @@ function cleanProfile(p) {
   );
 }
 function disclosure(kind) {
+  if (kind === "ask")
+    return small(
+      !online()
+        ? "Guided mode offers saved prompts. Questions stay in this tab."
+        : onDevice
+          ? "Replies are written on this device. Close the tab to clear the chat."
+          : "Your identity, question and up to three recent exchanges go to " +
+            serviceName +
+            ". The chat stays in memory until you clear it or reload.",
+    );
+
   if (!online())
     return small(
       kind === "reset"
@@ -71,7 +82,7 @@ function disclosure(kind) {
       ? "Your answers and any draft you’re rewriting"
       : kind === "reset"
         ? "Your identity and situation"
-        : "Your identity") +
+        : "Your identity, story notes and moodboard descriptions") +
       " will go to " +
       serviceName +
       " for personalisation. You can switch to guided mode in Settings.",
@@ -144,6 +155,15 @@ async function write(kind, data, local, finish, cancel, retryAction = "build") {
     if (kind === "build" && request?.controller === controller) {
       request = null;
       return showBuildFailure(e.message, local, finish, cancel, retryAction);
+    }
+    if (kind === "ask" && request?.controller === controller) {
+      request = null;
+      cancel(
+        e.message === "429"
+          ? "The AI limit has been reached. Your question is still here."
+          : "Couldn’t get a reply. Your question is still here. Try again.",
+      );
+      return;
     }
     result = { ...local(), ai: false, unavailable: true };
     warning =

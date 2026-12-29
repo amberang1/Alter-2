@@ -12,6 +12,9 @@ const empty = () => ({
   scene: null,
   favourites: [],
   localOnly: false,
+  board: {},
+  storyNotes: [],
+  continuity: true,
 });
 let state = empty();
 try {
@@ -25,6 +28,7 @@ function persist() {
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
     $("#warning").hidden = true;
+    return true;
   } catch {
     $("#warning").hidden = false;
   }
@@ -47,6 +51,7 @@ const nice = (d) =>
     year: "numeric",
   });
 const paths = {
+  grid: "M3 3h7v10H3z M14 3h7v6h-7z M3 17h7v4H3z M14 13h7v8h-7z",
   refresh:
     "M20 11a8 8 0 0 0-14-4L3 10m0-6v6h6m-5 3a8 8 0 0 0 14 4l3-3m0 6v-6h-6",
   morning:
@@ -141,8 +146,8 @@ function show(html, t = "setup", cls = "") {
   nav.hidden = !state.profile || t === "setup";
   nav.innerHTML = [
     ["home", "sun", "Embody"],
-    ["reset", "heart", "Pull Me Back"],
-    ["receipts", "journal", "Receipts"],
+    ["ask", "talk", "Ask"],
+    ["board", "grid", "Moodboard"],
     ["identity", "identity", "Identity"],
   ]
     .map(([id, i, label]) =>
@@ -557,6 +562,14 @@ function identity(review = false) {
               disclosure("build"),
           )
         : "") +
+      (!review
+        ? item(
+            "journal",
+            "My moments",
+            "Save or revisit a time you acted like your future self.",
+            "receipts",
+          )
+        : "") +
       Object.entries(labels(p))
         .map(([k, label]) =>
           stack(
@@ -639,6 +652,7 @@ function editLine(k) {
       p[k] = val;
       if (!review) {
         state.scene = null;
+        clearChat();
         persist();
       }
     }
@@ -722,17 +736,27 @@ function home() {
               )
             : "") +
           item(
-            "heart",
-            "Pull Me Back",
-            "Get a little perspective on a hard moment.",
-            "reset",
+            "talk",
+            askLabel(),
+            "Talk through a decision or try Pull Me Back.",
+            "ask",
           ) +
           item(
-            "journal",
-            "Keep a receipt",
-            "Save one thing you did differently.",
-            "receipts",
+            "grid",
+            "My moodboard",
+            "Choose details for your next day.",
+            "board",
           ) +
+          (online() || state.storyNotes.length
+            ? item(
+                "journal",
+                "Story so far",
+                state.continuity
+                  ? "Review what carries over to the next day."
+                  : "Story memory paused.",
+                "story",
+              )
+            : "") +
           "</div>" +
           disclosure("embody"),
       ),
@@ -803,7 +827,12 @@ function step(fresh = false) {
       "embody",
       {
         profile: cleanProfile(p),
-        lastTitle: hideName(state.scene?.title, p)?.slice(0, 160) || "",
+        lastTitle:
+          state.continuity && state.storyNotes.length
+            ? hideName(state.scene?.title, p)?.slice(0, 160) || ""
+            : "",
+        storySoFar: state.continuity ? state.storyNotes : [],
+        inspiration: inspiration(p),
       },
       () => guidedDay(p, dayNumber(), state.scene?.title),
       (r) => {
@@ -830,6 +859,7 @@ function step(fresh = false) {
           );
           return;
         }
+        rememberDay(scene, p);
         state.scene = scene;
         persist();
         flow.ready = true;
@@ -932,6 +962,7 @@ function reading(index = -1) {
         fav === -1 ? "saveDay" : "favourites",
       ) +
       btn("Revisit my identity", "identity") +
+      (!saved && state.storyNotes.length ? btn("Story so far", "story") : "") +
       (saved && m.identity !== nameFor(state.profile)
         ? btn("Back to my current identity", "home", "primary")
         : btn("Embody another day", "another", "primary")) +
@@ -947,11 +978,12 @@ let resetDraft;
 function reset(restore = false) {
   if (!restore) resetDraft = { topic: "", text: "" };
   show(
-    title(
-      "Pull Me Back",
-      "What’s going on?",
-      "Pick a feeling or tell me what happened.",
-    ) +
+    back("ask", "Ask") +
+      title(
+        "Pull Me Back",
+        "What’s going on?",
+        "Pick a feeling or tell me what happened.",
+      ) +
       '<div id="topics" class="row wrap">' +
       resets
         .map(([t], i) => chip(t, "topic:" + i, resetDraft.topic === t))
@@ -967,7 +999,7 @@ function reset(restore = false) {
       btn("Pull me back", "pull", "primary") +
       disclosure("reset") +
       small("This exercise isn’t saved."),
-    "reset",
+    "ask",
   );
   $("#situation").oninput = (e) => (resetDraft.text = e.target.value);
 }
@@ -994,7 +1026,7 @@ function pull() {
           prose(r.step) +
           listen() +
           btn("Done", "home", "primary"),
-        "reset",
+        "ask",
         "read",
       );
     },
@@ -1005,8 +1037,8 @@ function receipts() {
   const items = state.evidence;
   show(
     title(
-      "Receipts",
-      "I did that.",
+      "Identity",
+      "My moments",
       "Keep a line about a moment you felt like your future self.",
     ) +
       '<form id="log" class="stack tight"><label>One thing I noticed<input id="receipt" required maxlength="240" placeholder="I spoke up even though I was nervous."></label><button class="primary">Save this moment</button></form>' +
@@ -1024,9 +1056,9 @@ function receipts() {
         )
         .join("") +
       small(
-        "Optional and private to this browser. Receipts are never sent to AI.",
+        "Optional and private to this browser. Your moments are never sent to AI.",
       ),
-    "receipts",
+    "identity",
   );
   $("#log").onsubmit = (e) => {
     e.preventDefault();
@@ -1117,7 +1149,7 @@ function settings() {
               ". " +
               (onDevice
                 ? "Your details stay on this device."
-                : "Relevant answers, your identity or a reset message go to the model service."),
+                : "AI uses your identity and relevant text for each feature. Your photos and saved moments stay here."),
           )
         : small(
             "Guided mode is available without an account. Your entries stay in this browser.",
@@ -1128,13 +1160,13 @@ function settings() {
           '"></label>'
         : "") +
       small(
-        "Your identity, your imagined days and receipts are saved on this device. Clearing browser data removes them. Audio uses your browser’s available voices.",
+        "Your identity, imagined days, story notes, moodboard and moments are saved on this device. Clearing browser data removes them. Audio uses your browser’s available voices.",
       ) +
       (state.profile ? btn("Export identity", "exportIdentity") : "") +
       btn("Import identity", "importIdentity") +
       '<input type="file" id="importFile" accept=".json,application/json" hidden>' +
       small(
-        "Move your identity and answers between browsers. Keep the file private. Saved days and receipts stay here.",
+        "Move your identity and answers between browsers. Keep the file private. Days, notes, moments and photos stay here.",
       ) +
       (state.saved.length
         ? "<details><summary>Previous saved scenes (" +
@@ -1170,6 +1202,7 @@ function closeSettings() {
     state.profile &&
     state.profile.name !== $("#name").value.trim()
   ) {
+    clearChat();
     state.profile.name = $("#name").value.trim();
     state.scene = null;
     if ($(".dayPage") && !main.querySelector('[data-do^="unfavourite"]'))
@@ -1180,8 +1213,10 @@ function closeSettings() {
   dialog.close();
   if ($("#nickname")) details();
   else if ($("#situation")) reset(true);
+  else if ($("#question")) ask();
+  else if (tab === "board") moodboard();
   else if ($(".today")) home();
-  else if (tab === "identity") identity();
+  else if (tab === "identity" && !$("#log")) identity();
   else if (tab === "setup" && $('[data-do="accept"]')) identity(true);
 }
 document.addEventListener("click", (e) => {
@@ -1198,6 +1233,7 @@ document.addEventListener("click", (e) => {
   }
   if (ritual && act === "settings") return;
   if (["home", "receipts", "identity", "edit"].includes(act)) resetDraft = null;
+  if (featureAction(act, n)) return;
   switch (act) {
     case "home":
       home();
@@ -1282,6 +1318,8 @@ document.addEventListener("click", (e) => {
       editLine(n);
       break;
     case "accept":
+      clearChat();
+      state.storyNotes = [];
       state.profile = preview;
       alternate = preview = null;
       state.scene = null;
@@ -1408,9 +1446,10 @@ document.addEventListener("click", (e) => {
     case "erase":
       if (
         confirm(
-          "Delete your identity, scenes and receipts from this browser? Classic saves will remain.",
+          "Delete your identity, days, notes, moodboard and moments from this browser? Classic saves will remain.",
         )
       ) {
+        clearChat();
         state = empty();
         alternate = preview = draft = resetDraft = null;
         persist();
@@ -1435,7 +1474,9 @@ ready.then(() => {
       : "Create my identity";
     button.nextElementSibling.outerHTML = disclosure("build");
   } else if ($("#situation")) reset(true);
-  else if (tab === "identity" && !dialog.open) identity();
+  else if ($("#question") && !dialog.open) ask();
+  else if (tab === "board" && !dialog.open) moodboard();
+  else if (tab === "identity" && !$("#log") && !dialog.open) identity();
   else if (tab === "setup" && $('[data-do="accept"]') && !dialog.open)
     identity(true);
 });

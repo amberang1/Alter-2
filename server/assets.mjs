@@ -5,6 +5,8 @@ for (const file of [
   "alter.css",
   "guided.js",
   "alter.js",
+  "features.js",
+  "board.webp",
   "ai.js",
   "character.js",
   "writing.mjs",

@@ -79,6 +79,7 @@ test("model and prompt are server-controlled. Only counters persist. Network and
     portrait,
     {
       title: "The day of the show",
+      thread: "The next show is next week.",
       morning: "Today, [Name] wakes up. " + "Morning plans. ".repeat(42),
       afternoon: "My afternoon. ".repeat(45),
       evening: "My evening. ".repeat(55),
@@ -162,6 +163,8 @@ test("embody rejects partial, repeated and obsolete scenes", async (t) => {
   const { env } = environment();
   const sample = {
     title: "Tomorrow",
+    thread: "They decided to plan the trip.",
+    thread: "A test day.",
     morning: "Today, [Name] wakes up. " + "First. ".repeat(80),
     afternoon: "Second. ".repeat(80),
   };
@@ -202,4 +205,56 @@ test("invalid pronouns and excessive personal details are refused before generat
       (await post(env, "build", { ...profile, ...patch })).status,
       400,
     );
+});
+
+test("Ask replies carry limited context, excluding other features and rejecting invalid histories", async (t) => {
+  const { env, entries } = environment();
+  const turn = { question: "Should I ask?", answer: "I'd ask them." };
+  const data = {
+    profile,
+    question: "What would you say?",
+    turns: [turn],
+    storySoFar: ["private story"],
+    board: "private photo",
+  };
+  for (const input of [
+    { ...data, question: " " },
+    { ...data, question: "x".repeat(801) },
+    { ...data, turns: [{}, turn] },
+    { ...data, turns: Array(4).fill(turn) },
+  ])
+    assert.equal((await post(env, "ask", input)).status, 400);
+  for (const settings of [
+    { storySoFar: Array(5).fill("note") },
+    { storySoFar: ["x".repeat(401)] },
+    { inspiration: "x".repeat(701) },
+  ])
+    assert.equal(
+      (await post(env, "embody", { profile, ...settings })).status,
+      400,
+    );
+  let answer = "I'd suggest asking them to explain the role.";
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    const messages = JSON.parse(opts.body).messages;
+    assert.match(messages[0].content, /future self/);
+    const sent = JSON.parse(messages[1].content);
+    assert.deepEqual(sent.turns, [turn]);
+    assert.equal(sent.question, data.question);
+    assert.ok(
+      !opts.body.includes("private story") &&
+        !opts.body.includes("private photo"),
+    );
+    return Response.json({
+      choices: [{ message: { content: JSON.stringify({ answer }) } }],
+    });
+  });
+  const result = await post(env, "ask", data);
+  assert.equal(result.status, 200);
+  assert.deepEqual(await result.json(), { answer });
+  assert.equal(entries.get("usage").byKind.ask, 1);
+  assert.ok(
+    !JSON.stringify(entries.get("usage")).includes("What would you say?"),
+  );
+  answer = "As [Name], I'd ask...";
+  assert.equal((await post(env, "ask", data)).status, 502);
 });
