@@ -179,6 +179,8 @@ test("NanoGPT key selects DeepSeek even with previous Gemini settings", async (t
     const payload = JSON.parse(opts.body);
     assert.equal(payload.model, info.model);
     assert.equal(payload.reasoning, undefined);
+    assert.equal(payload.reasoning_effort, "none");
+    assert.equal(payload.max_tokens, 2048);
     assert.equal(payload.response_format.type, "json_object");
     return Response.json({
       choices: [{ message: { content: JSON.stringify(portrait) } }],

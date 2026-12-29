@@ -151,7 +151,7 @@ async function write(kind, data, local, finish, cancel, retryAction = "build") {
         "</h2>" +
         btn("Cancel", "cancel", "text"),
     );
-  const timer = setTimeout(() => controller.abort(), 30000);
+  const timer = setTimeout(() => controller.abort(), 33000);
   let result, warning;
   try {
     result = await generate(kind, data, controller.signal);
@@ -191,7 +191,13 @@ function showBuildFailure(reason, local, finish, cancel, retryAction) {
         ? "The app has reached its AI limit for now."
         : reason === "busy"
           ? "The AI service is busy right now."
-          : "Your AI draft couldn’t be finished.";
+          : reason === "timeout"
+            ? "The AI took too long this time."
+            : reason === "format"
+              ? "The AI returned an incomplete draft."
+              : reason === "provider"
+                ? "The AI service couldn’t complete this request."
+                : "Your AI draft couldn’t be finished.";
   show(
     title(
       "Identity builder",

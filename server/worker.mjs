@@ -125,6 +125,12 @@ function validate({ kind, data }) {
   }
   return { kind, input: { profile, ...extra } };
 }
+function generationError(reason, diagnostic = {}) {
+  const error = new Error("AI generation failed");
+  error.reason = reason;
+  error.diagnostic = diagnostic;
+  return error;
+}
 async function generate(env, kind, input) {
   const [base, defaultModel] = routes[env.PROVIDER];
   const model = env.MODEL || defaultModel;
@@ -133,6 +139,8 @@ async function generate(env, kind, input) {
   const native = env.PROVIDER === "gemini";
   const flash38 =
     model === "google/gemini-3.8-flash" || model === "gemini-3.8-flash";
+  const deepseek =
+    env.PROVIDER === "nano" && model === "deepseek/deepseek-v4-pro-0813";
   const endpoint = native
     ? base + encodeURIComponent(model) + ":generateContent"
     : base;
@@ -156,45 +164,87 @@ async function generate(env, kind, input) {
           { role: "system", content: system },
           { role: "user", content: text },
         ],
-        max_tokens: flash38 ? 2048 : 1500,
+        max_tokens: deepseek || flash38 ? 2048 : 1500,
+        ...(deepseek ? { reasoning_effort: "none" } : {}),
         ...(flash38 ? { reasoning: { effort: "low" } } : {}),
         response_format: { type: "json_object" },
         stream: false,
       };
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers,
-    redirect: "manual",
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(24000),
-  });
-  if (!res.ok) {
-    const e = new Error("Provider unavailable");
-    e.reason = [401, 402, 403].includes(res.status)
-      ? "account"
-      : res.status === 429
-        ? "busy"
-        : "provider";
-    throw e;
+  let res;
+  try {
+    res = await fetch(endpoint, {
+      method: "POST",
+      headers,
+      redirect: "manual",
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(deepseek ? 28000 : 24000),
+    });
+  } catch (error) {
+    throw generationError(
+      error?.name === "TimeoutError" || error?.name === "AbortError"
+        ? "timeout"
+        : "provider",
+      { stage: "fetch" },
+    );
   }
-  const result = await res.json();
-  const raw = native
-    ? result.candidates[0].content.parts
-        .filter((p) => !p.thought)
-        .map((p) => p.text)
-        .join("")
-    : result.choices[0].message.content;
-  const obj = JSON.parse(
-    raw
-      .trim()
-      .replace(/^```(?:json)?\s*/i, "")
-      .replace(/\s*```$/, ""),
-  );
-  const out = pick(
-    obj,
-    Object.fromEntries(keys.map((k) => [k, k === "title" ? 160 : 2000])),
-  );
-  if (!validWriting(kind, out)) throw Error();
+  if (!res.ok) {
+    throw generationError(
+      [401, 402, 403].includes(res.status)
+        ? "account"
+        : res.status === 429
+          ? "busy"
+          : "provider",
+      { stage: "http", status: res.status },
+    );
+  }
+  let obj;
+  let finish = "";
+  try {
+    const result = await res.json();
+    const raw = native
+      ? result.candidates[0].content.parts
+          .filter((p) => !p.thought)
+          .map((p) => p.text)
+          .join("")
+      : result.choices[0].message.content;
+    const value = native
+      ? result.candidates?.[0]?.finishReason
+      : result.choices?.[0]?.finish_reason;
+    finish = [
+      "stop",
+      "length",
+      "STOP",
+      "MAX_TOKENS",
+      "content_filter",
+      "SAFETY",
+    ].includes(value)
+      ? value
+      : "other";
+    obj = JSON.parse(
+      raw
+        .trim()
+        .replace(/^```(?:json)?\s*/i, "")
+        .replace(/\s*```$/, ""),
+    );
+  } catch {
+    throw generationError("format", { stage: "json", finish });
+  }
+  let out;
+  try {
+    out = pick(
+      obj,
+      Object.fromEntries(keys.map((k) => [k, k === "title" ? 160 : 2000])),
+    );
+  } catch {
+    throw generationError("format", { stage: "keys", finish });
+  }
+  if (!validWriting(kind, out))
+    throw generationError("format", {
+      stage: "validation",
+      finish,
+      lengths: Object.fromEntries(keys.map((k) => [k, out[k].length])),
+      hasName: /\[name\]/i.test(out.bio || out.morning || ""),
+    });
   return out;
 }
 // A single durable object reserves each call before it leaves the app, including failed attempts.
@@ -304,9 +354,26 @@ export default {
       }
       return reply(await generate(env, task.kind, task.input));
     } catch (e) {
-      if (["account", "busy", "provider"].includes(e.reason))
-        return reply({ reason: e.reason }, 502);
-      return reply({}, 502);
+      const reason = [
+        "account",
+        "busy",
+        "provider",
+        "timeout",
+        "format",
+      ].includes(e.reason)
+        ? e.reason
+        : "internal";
+      // Keep diagnostics free of input, output, user identifiers and credentials.
+      console.warn(
+        "Alter generation failed",
+        JSON.stringify({
+          kind: task.kind,
+          provider: env.PROVIDER,
+          reason,
+          ...e.diagnostic,
+        }),
+      );
+      return reply({ reason }, 502);
     }
   },
 };
