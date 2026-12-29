@@ -7,7 +7,7 @@ const routes = {
   ],
   nano: [
     "https://api.nano-gpt.com/api/v1/chat/completions",
-    "z-ai/glm-5.3",
+    "deepseek/deepseek-v4-pro-0813",
     "NanoGPT",
   ],
   gemini: [

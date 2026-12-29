@@ -27,13 +27,14 @@ function ask(scroll = false) {
       "”? How would you think about it instead?",
   ];
   show(
-    title(
-      "A conversation",
-      askLabel(),
-      chat.length
-        ? ""
-        : "What’s on your mind? Get a second opinion from the person you’re becoming.",
-    ) +
+    back() +
+      title(
+        "A conversation",
+        askLabel(),
+        chat.length
+          ? ""
+          : "What’s on your mind? Get a second opinion from the person you’re becoming.",
+      ) +
       (chat.length
         ? btn("Clear conversation", "clearChat", "text clearChat") +
           chat
@@ -159,12 +160,17 @@ function rememberDay(scene, p) {
   }
   delete scene.thread;
 }
+let storyOrigin = "home";
+function leaveStory() {
+  if (storyOrigin === "viewDay") reading();
+  else home();
+}
 function story() {
   const p = state.profile;
   show(
-    back() +
+    back(storyOrigin, storyOrigin === "viewDay" ? "Today's story" : "My Day") +
       title(
-        "Embody",
+        "My Day",
         "Story so far",
         "These are details from imagined days. Edit anything you’d like to change, or clear a note to forget it.",
       ) +
@@ -213,7 +219,7 @@ function saveStory() {
   state.storyNotes = notes;
   state.continuity = $("#continueStory").checked;
   persist();
-  home();
+  leaveStory();
   notify("Story settings saved");
 }
 const pictures = [
@@ -313,11 +319,12 @@ function picture(tile) {
 function moodboard() {
   const p = state.profile;
   show(
-    title(
-      "Moodboard",
-      nameFor(p) ? nameFor(p) + "’s world" : "My future life",
-      "Choose a photo to change it or add a detail you’d love to see in a future day.",
-    ) +
+    back() +
+      title(
+        "Moodboard",
+        nameFor(p) ? nameFor(p) + "’s world" : "My future life",
+        "Choose a photo to change it or add a detail you’d love to see in a future day.",
+      ) +
       '<div class="board">' +
       boardTiles()
         .map((t, i) =>
@@ -335,7 +342,11 @@ function moodboard() {
       small(
         "Photos stay in this browser. AI days can draw on your captions and the picture descriptions that match your choices.",
       ) +
-      btn("Embody this identity", "step", "primary") +
+      btn(
+        hasDay(day()) ? "Revisit today’s story" : "Live a day",
+        "step",
+        "primary",
+      ) +
       disclosure("embody"),
     "board",
   );
@@ -480,6 +491,7 @@ function featureAction(act, n) {
       ask();
       break;
     case "story":
+      storyOrigin = $(".dayPage") ? "viewDay" : "home";
       story();
       break;
     case "saveStory":

@@ -45,7 +45,9 @@ export function handle(request, env, take = reserve) {
   return worker.fetch(request, {
     PROVIDER: provider,
     ALTER_AI_KEY: typeof key === "string" ? key.trim() : "",
-    MODEL: useNano ? "z-ai/glm-5.3" : env.ALTER_MODEL || env.MODEL,
+    MODEL: useNano
+      ? env.NANOGPT_MODEL || undefined
+      : env.ALTER_MODEL || env.MODEL,
     clientAddress: (
       request.headers.get("x-vercel-forwarded-for") ||
       request.headers.get("x-real-ip") ||

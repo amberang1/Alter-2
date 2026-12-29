@@ -55,6 +55,12 @@ with sync_playwright() as pw:
     shot('answers')
     click('build')
     shot('guidedPortrait')
+    p.locator('.backLink button').click()
+    assert p.input_value('#nickname')=='Alex'
+    p.locator('.backLink button').click()
+    assert p.get_by_text('Choose your dreams').is_visible()
+    click('details')
+    click('build')
     before=p.locator('.copy').first.inner_text()
     click('regenerate')
     assert before!=p.locator('.copy').first.inner_text()
@@ -71,6 +77,22 @@ with sync_playwright() as pw:
     assert '[Name]' not in p.inner_text('main')
     click('home')
     assert p.locator('nav button').count()==4
+    assert p.locator('nav button').first.inner_text()=='My Day'
+    assert 'Live a day' in p.inner_text('main')
+    click('board')
+    click('step')
+    click('cancel')
+    assert p.locator('.board').is_visible()
+    p.locator('.backLink button').click()
+    assert p.locator('.today').is_visible()
+    click('identity')
+    click('edit')
+    p.locator('.backLink button').click()
+    assert 'Meet Alex' in p.inner_text('main')
+    click('receipts')
+    p.locator('.backLink button').click()
+    assert 'Meet Alex' in p.inner_text('main')
+    click('home')
     shot('today')
     click('step')
     shot('ritual')
@@ -373,6 +395,15 @@ with sync_playwright() as pw:
     p.locator('.chapter.morning').wait_for()
     assert 'Today, Miya wakes up' in p.inner_text('main')
     assert legacyCalls[1]['data']['profile']['pronouns']=='she'
+    click('dayBack')
+    assert p.locator('.board').is_visible()
+    click('step')
+    click('skip')
+    p.locator('.chapter.morning').wait_for()
+    assert len(legacyCalls)==2
+    p.locator('main [data-do=identity]').click()
+    p.locator('.backLink button').click()
+    assert p.locator('.dayPage').is_visible()
     assert legacyCalls[1]['data']['storySoFar']==[]
     assert 'Pottery every Friday' in legacyCalls[1]['data']['inspiration']
     assert '[Name] grows roses' in legacyCalls[1]['data']['inspiration']
@@ -388,6 +419,9 @@ with sync_playwright() as pw:
     assert legacyCalls[2]['data']['storySoFar']==['[Name] booked a boat trip for Sunday.']
     click('story')
     assert p.input_value('#note0')=='Miya booked a boat trip for Sunday.'
+    p.locator('.backLink button').click()
+    assert p.locator('.dayPage').is_visible()
+    click('story')
     p.fill('#note0','Miya rescheduled for Monday.')
     click('saveStory')
     click('story')
@@ -397,6 +431,9 @@ with sync_playwright() as pw:
     p.uncheck('#continueStory')
     click('saveStory')
     assert p.evaluate('state.storyNotes.length===0 && state.continuity===false')
+    assert p.locator('.dayPage').is_visible()
+    click('dayBack')
+    assert p.locator('.board').is_visible()
     click('step')
     click('skip')
     click('another')

@@ -65,7 +65,7 @@ test("Vercel handlers keep credentials server-side and work with a single key", 
         model: {
           OpenRouter: "google/gemini-3.8-flash",
           Gemini: "gemini-3.8-flash",
-          NanoGPT: "z-ai/glm-5.3",
+          NanoGPT: "deepseek/deepseek-v4-pro-0813",
         }[provider],
       },
     );
@@ -154,7 +154,7 @@ test("an explicit server model override is still respected", async () => {
   assert.equal((await r.json()).model, "override/model");
 });
 
-test("NanoGPT key selects GLM even with previous Gemini settings", async (t) => {
+test("NanoGPT key selects DeepSeek even with previous Gemini settings", async (t) => {
   const env = {
     NANOGPT_API_KEY: "nano-test",
     OPENROUTER_API_KEY: "old",
@@ -163,11 +163,23 @@ test("NanoGPT key selects GLM even with previous Gemini settings", async (t) => 
     ALTER_AI_KEY: "old",
   };
   const info = await (await handle(status(), env)).json();
-  assert.equal(info.model, "z-ai/glm-5.3");
+  assert.equal(info.model, "deepseek/deepseek-v4-pro-0813");
+  assert.equal(
+    (
+      await (
+        await handle(status(), { ...env, NANOGPT_MODEL: "z-ai/glm-5.3" })
+      ).json()
+    ).model,
+    "z-ai/glm-5.3",
+  );
+
   t.mock.method(globalThis, "fetch", async (url, opts) => {
     assert.equal(url, "https://api.nano-gpt.com/api/v1/chat/completions");
     assert.equal(opts.headers.Authorization, "Bearer nano-test");
-    assert.equal(JSON.parse(opts.body).model, info.model);
+    const payload = JSON.parse(opts.body);
+    assert.equal(payload.model, info.model);
+    assert.equal(payload.reasoning, undefined);
+    assert.equal(payload.response_format.type, "json_object");
     return Response.json({
       choices: [{ message: { content: JSON.stringify(portrait) } }],
     });

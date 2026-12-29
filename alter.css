@@ -862,3 +862,14 @@ main textarea {
 .today + .stack .list > .small {
   padding: 16px 0;
 }
+
+.backLink {
+  justify-self: start;
+}
+.backLink .text {
+  padding: 4px 8px 4px 0;
+  min-height: 44px;
+}
+.duo > .backLink {
+  grid-column: 1 / -1;
+}

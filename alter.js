@@ -110,8 +110,8 @@ const title = (a, b, c = "") =>
     kicker(a) + "<h1>" + esc(b) + "</h1>" + (c ? "<p>" + esc(c) + "</p>" : ""),
     "intro tight",
   );
-const back = (act = "home", label = "Home") =>
-  "<div>" + btn("← " + label, act, "text") + "</div>";
+const back = (act = "home", label = "My Day") =>
+  '<div class="backLink">' + btn("← " + label, act, "text") + "</div>";
 const area = (id, label, value = "", hint = "", max = 1500) =>
   "<label>" +
   label +
@@ -145,7 +145,7 @@ function show(html, t = "setup", cls = "") {
   $("#settings").hidden = html.includes('class="ritual"');
   nav.hidden = !state.profile || t === "setup";
   nav.innerHTML = [
-    ["home", "sun", "Embody"],
+    ["home", "sun", "My Day"],
     ["ask", "talk", "Ask"],
     ["board", "grid", "Moodboard"],
     ["identity", "identity", "Identity"],
@@ -240,7 +240,8 @@ function choose() {
   const other = Object.keys(extraDreams).filter((k) => !options.includes(k));
   const draw = (s) => chip(s, "goal", draft.goals.includes(s));
   show(
-    '<section class="cover welcome">' +
+    (state.profile ? back("identity", "Identity") : "") +
+      '<section class="cover welcome">' +
       kicker("Live as if") +
       "<h1>Who do you<br>want to <em>be?</em></h1></section>" +
       stack(
@@ -254,8 +255,7 @@ function choose() {
               "</div></details>"
             : "") +
           '<form class="row" id="add"><input aria-label="Custom dream" maxlength="100" placeholder="Add a dream of your own"><button class="chip">+ Add</button></form>' +
-          btn("Continue " + icon("arrow"), "details", "primary") +
-          (state.profile ? btn("Cancel", "identity", "text") : ""),
+          btn("Continue " + icon("arrow"), "details", "primary"),
       ),
     "setup",
     "duo",
@@ -527,13 +527,15 @@ function tags(p) {
     "My future self"
   );
 }
+let identityReturn = ["home", "My Day"];
 function identity(review = false) {
   const p = review ? preview : state.profile;
   show(
-    title(
-      review ? "Identity preview" : "My identity",
-      nameFor(p) ? meet(p) + "." : "My future self.",
-    ) +
+    (review ? back("details", "My answers") : back(...identityReturn)) +
+      title(
+        review ? "Identity preview" : "My identity",
+        nameFor(p) ? meet(p) + "." : "My future self.",
+      ) +
       (review
         ? '<div class="row previewBar">' +
           small(
@@ -604,7 +606,11 @@ function identity(review = false) {
           (state.profile
             ? btn("Keep my current identity", "identity", "text")
             : "")
-        : btn("Embody this identity", "step", "primary") +
+        : btn(
+            hasDay(day()) ? "Revisit today’s story" : "Live a day",
+            "step",
+            "primary",
+          ) +
           (p.version === 5
             ? btn(
                 online() ? "Rewrite with AI" : "Regenerate identity",
@@ -701,7 +707,7 @@ function home() {
     "</p>" +
     btn(
       icon("sun") +
-        (done ? "Revisit today’s story" : "Embody this identity") +
+        (done ? "Revisit today’s story" : "Live a day") +
         icon("arrow"),
       "step",
       "primary",
@@ -720,7 +726,7 @@ function home() {
           (done
             ? item(
                 "refresh",
-                "Embody another day",
+                "Live another day",
                 "Imagine a different day with this identity.",
                 "another",
               )
@@ -761,6 +767,27 @@ function home() {
   );
 }
 let ritual;
+let dayOrigin = "home",
+  savedOrigin = "home";
+const returnLabels = {
+  home: "My Day",
+  board: "Moodboard",
+  identity: "Identity",
+};
+function leaveDay() {
+  if (dayOrigin === "identity") {
+    identityReturn = ["home", "My Day"];
+    identity();
+  } else if (dayOrigin === "board") moodboard();
+  else home();
+}
+function startDay(fresh = false, skip = false) {
+  if (!$(".dayPage"))
+    dayOrigin = Object.hasOwn(returnLabels, tab) ? tab : "home";
+  else if ($('[data-do^="unfavourite:"]')) dayOrigin = "home";
+  step(fresh);
+  if (skip && ritual) skipRitual();
+}
 function endRitual() {
   if (!ritual) return;
   for (const id of ritual.timers) clearTimeout(id);
@@ -777,8 +804,8 @@ function step(fresh = false) {
     "At ease";
   show(
     '<div class="row">' +
-      btn("← Back", "home", "text") +
-      kicker("Embody this identity") +
+      btn("← " + returnLabels[dayOrigin], "cancel", "text") +
+      kicker("Live a day") +
       "</div>" +
       '<section class="ritual"><div class="arch"><div class="archImage"></div><div class="light"></div></div>' +
       '<div class="cue" aria-live="polite"><p class="kicker">' +
@@ -861,7 +888,7 @@ function step(fresh = false) {
         flow.ready = true;
         if (flow.done) reading();
       },
-      home,
+      leaveDay,
     );
 }
 function skipRitual() {
@@ -874,9 +901,9 @@ function skipRitual() {
 }
 function savedDays() {
   show(
-    back() +
+    back(savedOrigin, returnLabels[savedOrigin]) +
       title(
-        "Embody",
+        "My Day",
         "Saved days",
         "Your favourites are saved in this browser.",
       ) +
@@ -913,8 +940,8 @@ function reading(index = -1) {
   show(
     '<div class="row">' +
       btn(
-        saved ? "← Saved days" : "← Back",
-        saved ? "favourites" : "home",
+        saved ? "← Saved days" : "← " + returnLabels[dayOrigin],
+        saved ? "favourites" : "dayBack",
         "text",
       ) +
       listen() +
@@ -961,7 +988,7 @@ function reading(index = -1) {
       (!saved && state.storyNotes.length ? btn("Story so far", "story") : "") +
       (saved && m.identity !== nameFor(state.profile)
         ? btn("Back to my current identity", "home", "primary")
-        : btn("Embody another day", "another", "primary")) +
+        : btn("Live another day", "another", "primary")) +
       (saved
         ? btn("Remove from favourites", "unfavourite:" + index, "text")
         : "") +
@@ -1021,7 +1048,7 @@ function pull() {
           kicker("One thing to try") +
           prose(r.step) +
           listen() +
-          btn("Done", "home", "primary"),
+          btn("Done", "ask", "primary"),
         "ask",
         "read",
       );
@@ -1032,11 +1059,12 @@ function pull() {
 function receipts() {
   const items = state.evidence;
   show(
-    title(
-      "Identity",
-      "My moments",
-      "Keep a line about a moment you felt like your future self.",
-    ) +
+    back("identity", "Identity") +
+      title(
+        "Identity",
+        "My moments",
+        "Keep a line about a moment you felt like your future self.",
+      ) +
       '<form id="log" class="stack tight"><label>One thing I noticed<input id="receipt" required maxlength="240" placeholder="I spoke up even though I was nervous."></label><button class="primary">Save this moment</button></form>' +
       items
         .map((s, i) =>
@@ -1235,9 +1263,17 @@ document.addEventListener("click", (e) => {
     case "home":
       home();
       break;
-    case "identity":
+    case "identity": {
+      const savedButton = $('[data-do^="unfavourite:"]');
+      identityReturn =
+        !b.closest("nav") && $(".dayPage")
+          ? savedButton
+            ? ["openDay:" + savedButton.dataset.do.split(":")[1], "Saved story"]
+            : ["viewDay", "Today's story"]
+          : ["home", "My Day"];
       identity();
       break;
+    }
     case "edit":
       {
         const pronouns = $("#pronouns")?.value;
@@ -1324,11 +1360,10 @@ document.addEventListener("click", (e) => {
       home();
       break;
     case "retryDay":
-      step(true);
-      if (ritual) skipRitual();
+      startDay(true, true);
       break;
     case "another":
-      step(true);
+      startDay(true);
       break;
     case "saveDay":
       if (state.scene && favouriteIndex(state.scene) < 0) {
@@ -1340,6 +1375,8 @@ document.addEventListener("click", (e) => {
       }
       break;
     case "favourites":
+      if (!$(".dayPage") || !$("[data-do^=unfavourite]"))
+        savedOrigin = tab === "identity" ? "identity" : "home";
       savedDays();
       break;
     case "openDay":
@@ -1352,8 +1389,15 @@ document.addEventListener("click", (e) => {
         savedDays();
       }
       break;
+    case "viewDay":
+      reading();
+      break;
+    case "cancel":
+    case "dayBack":
+      leaveDay();
+      break;
     case "step":
-      step();
+      startDay();
       break;
     case "listen":
       speak();
