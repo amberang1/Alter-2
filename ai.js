@@ -1,4 +1,5 @@
 "use strict";
+let activeModel = "";
 let serviceName = "",
   onDevice = false;
 const modalities = {
@@ -20,7 +21,10 @@ const ready = (async () => {
         res.headers.get("content-type")?.includes("application/json")
       ) {
         const status = await res.json();
-        if (status.enabled) serviceName = status.provider;
+        if (status.enabled) {
+          serviceName = status.provider;
+          activeModel = status.model || "";
+        }
       }
     } catch {}
   }

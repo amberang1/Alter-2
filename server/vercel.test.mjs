@@ -153,3 +153,24 @@ test("an explicit server model override is still respected", async () => {
   });
   assert.equal((await r.json()).model, "override/model");
 });
+
+test("NanoGPT key selects GLM even with previous Gemini settings", async (t) => {
+  const env = {
+    NANOGPT_API_KEY: "nano-test",
+    OPENROUTER_API_KEY: "old",
+    ALTER_PROVIDER: "openrouter",
+    ALTER_MODEL: "google/gemini-3.8-flash",
+    ALTER_AI_KEY: "old",
+  };
+  const info = await (await handle(status(), env)).json();
+  assert.equal(info.model, "z-ai/glm-5.3");
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    assert.equal(url, "https://api.nano-gpt.com/api/v1/chat/completions");
+    assert.equal(opts.headers.Authorization, "Bearer nano-test");
+    assert.equal(JSON.parse(opts.body).model, info.model);
+    return Response.json({
+      choices: [{ message: { content: JSON.stringify(portrait) } }],
+    });
+  });
+  assert.equal((await handle(write(), env, limiter())).status, 200);
+});

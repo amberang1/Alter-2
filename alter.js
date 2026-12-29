@@ -711,12 +711,20 @@ function home() {
     left +
       stack(
         '<div class="list">' +
-          item(
-            "identity",
-            meet(p),
-            "Revisit your personality, beliefs and choices.",
-            "identity",
-          ) +
+          (done ||
+          state.favourites.length ||
+          online() ||
+          state.storyNotes.length
+            ? kicker("My days")
+            : small("Save a favourite day while reading to find it here.")) +
+          (done
+            ? item(
+                "refresh",
+                "Embody another day",
+                "Imagine a different day with this identity.",
+                "another",
+              )
+            : "") +
           (state.favourites.length
             ? item(
                 "journal",
@@ -727,26 +735,6 @@ function home() {
                 "favourites",
               )
             : "") +
-          (done
-            ? item(
-                "refresh",
-                "Embody another day",
-                "Imagine a different day with this identity.",
-                "another",
-              )
-            : "") +
-          item(
-            "talk",
-            askLabel(),
-            "Talk through a decision or try Pull Me Back.",
-            "ask",
-          ) +
-          item(
-            "grid",
-            "My moodboard",
-            "Choose details for your next day.",
-            "board",
-          ) +
           (online() || state.storyNotes.length
             ? item(
                 "journal",
@@ -757,6 +745,14 @@ function home() {
                 "story",
               )
             : "") +
+          "</div><div class=list>" +
+          kicker("My identity") +
+          item(
+            "identity",
+            meet(p),
+            "Revisit your personality, beliefs and choices.",
+            "identity",
+          ) +
           "</div>" +
           disclosure("embody"),
       ),
@@ -1146,6 +1142,7 @@ function settings() {
           small(
             "AI uses " +
               serviceName +
+              (activeModel ? " · " + activeModel : "") +
               ". " +
               (onDevice
                 ? "Your details stay on this device."

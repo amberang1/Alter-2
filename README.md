@@ -17,6 +17,8 @@ GitHub Pages can use an already available English browser LanguageModel. It neve
 4. Open the new Vercel URL. Check `/api/status` for `enabled: true`, `OpenRouter`, and `google/gemini-3.8-flash`. This only checks configuration. Generate a test identity and look for **AI · OpenRouter** on the preview to confirm a real response. If generation fails, check the key, its credit limit and the model before retrying.
 5. To bring over an existing identity, use Settings → Export identity on GitHub Pages and Settings → Import identity on Vercel. The private file includes your profile text and answers. Your receipts stay in the original browser. Choose **Rewrite with AI** on a guided profile to preview new writing before replacing the saved version.
 
+A nonempty NANOGPT_API_KEY on Vercel selects NanoGPT GLM 5.3 ahead of any other keys or model overrides. Remove that variable and redeploy to restore the previous provider.
+
 The default OpenRouter model is Gemini 3.8 Flash (`google/gemini-3.8-flash`). Direct Gemini uses `gemini-3.8-flash`. Use just one key. Vercel also recognises `GEMINI_API_KEY` and `NANOGPT_API_KEY` or an `ALTER_AI_KEY` paired with `ALTER_PROVIDER` set to `openrouter`, `gemini` or `nano`. The optional `ALTER_MODEL` overrides the selected provider's default model. Use a model that supports JSON output.
 
 The Vercel limits of 100 requests a day and 8 per network address apply separately to each running function instance. Counts reset on cold starts. Set the provider credit limit to control total model spending. For a public launch use shared rate limiting or the Cloudflare deployment below.

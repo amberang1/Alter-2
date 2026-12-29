@@ -856,3 +856,9 @@ main textarea {
     font-size: clamp(10px, 3.05vw, 12px);
   }
 }
+.today + .stack .list > .kicker {
+  padding: 12px 0 5px;
+}
+.today + .stack .list > .small {
+  padding: 16px 0;
+}

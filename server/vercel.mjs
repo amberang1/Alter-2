@@ -28,21 +28,24 @@ export function handle(request, env, take = reserve) {
     gemini: env.GEMINI_API_KEY,
     nano: env.NANOGPT_API_KEY,
   };
-  const provider = (
-    env.ALTER_PROVIDER ||
-    env.PROVIDER ||
-    (env.ALTER_AI_KEY
-      ? "openrouter"
-      : Object.keys(keys).find((k) => keys[k])) ||
-    "openrouter"
-  )
-    .trim()
-    .toLowerCase();
-  const key = env.ALTER_AI_KEY || keys[provider];
+  const useNano = !!keys.nano?.trim();
+  const provider = useNano
+    ? "nano"
+    : (
+        env.ALTER_PROVIDER ||
+        env.PROVIDER ||
+        (env.ALTER_AI_KEY
+          ? "openrouter"
+          : Object.keys(keys).find((k) => keys[k])) ||
+        "openrouter"
+      )
+        .trim()
+        .toLowerCase();
+  const key = useNano ? keys.nano : env.ALTER_AI_KEY || keys[provider];
   return worker.fetch(request, {
     PROVIDER: provider,
     ALTER_AI_KEY: typeof key === "string" ? key.trim() : "",
-    MODEL: env.ALTER_MODEL || env.MODEL,
+    MODEL: useNano ? "z-ai/glm-5.3" : env.ALTER_MODEL || env.MODEL,
     clientAddress: (
       request.headers.get("x-vercel-forwarded-for") ||
       request.headers.get("x-real-ip") ||
